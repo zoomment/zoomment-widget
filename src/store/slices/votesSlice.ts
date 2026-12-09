@@ -26,7 +26,7 @@ export const getVotes = createAsyncThunk(
   async (commentIds: string[]) => {
     if (commentIds.length === 0) return {};
     const data = await apiGet<Record<string, VoteData>>(
-      `/votes?commentIds=${commentIds.join(',')}`
+      `/votes?commentIds=${encodeURIComponent(commentIds.join(','))}`
     );
     return data;
   }

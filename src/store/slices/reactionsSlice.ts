@@ -30,7 +30,7 @@ export const getReactions = createAsyncThunk(
   'reactions/getReactions',
   async () => {
     const pageId = `${window.location.hostname}${window.location.pathname}`;
-    const data = await apiGet<ReactionsState['reactions']>(`/reactions?pageId=${encodeURI(pageId)}`);
+    const data = await apiGet<ReactionsState['reactions']>(`/reactions?pageId=${encodeURIComponent(pageId)}`);
     return data;
   }
 );

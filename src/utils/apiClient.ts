@@ -1,5 +1,5 @@
-import { ClientJS } from 'clientjs';
 import { getToken } from './getToken';
+import { getFingerprint } from './fingerprint';
 import { store } from '../store';
 import { setError } from '../store/slices/requestsSlice';
 
@@ -20,9 +20,7 @@ interface RequestConfig {
 }
 
 const getDefaultHeaders = (): Record<string, string> => {
-  const pageId = `${window.location.hostname}${window.location.pathname}`;
-  const client = new ClientJS();
-  const fingerprint = client.getFingerprint().toString();
+  const fingerprint = getFingerprint();
   const token = getToken();
 
   return {
@@ -101,51 +99,55 @@ export const apiRequest = async <T = any>(
     ? JSON.stringify({ ...body, pageId })
     : undefined;
 
+  let response: Response;
   try {
-    const response = await fetch(url, {
+    response = await fetch(url, {
       method,
       headers: mergedHeaders,
-      body: requestBody,
+      body: requestBody
     });
+  } catch (error) {
+    return handleNetworkError(error as Error);
+  }
 
-    if (!response.ok) {
+  if (!response.ok) {
+    // Parse the error body separately so a server-provided message isn't
+    // swallowed and replaced by the generic status-based one.
+    let serverMessage: string | undefined;
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
       try {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          const errorData = await response.json();
-          const errorMessage =
-            errorData.message || errorData.error || errorData || `Server error (${response.status})`;
-          store.dispatch(
-            setError({
-              message: errorMessage,
-              code: `HTTP_${response.status}`
-            })
-          );
-          throw new Error(errorMessage);
-        } else {
-          // If not JSON, use status-based error
-          return handleError(response);
+        const errorData = await response.json();
+        const candidate = errorData?.message || errorData?.error;
+        if (typeof candidate === 'string' && candidate.trim()) {
+          serverMessage = candidate;
         }
-      } catch (parseError) {
-        // If JSON parsing fails, use status-based error
-        return handleError(response);
+      } catch {
+        // invalid JSON: fall back to status-based message
       }
     }
 
-    // Handle empty responses
-    const contentType = response.headers.get('content-type');
-    if (!contentType || !contentType.includes('application/json')) {
-      return {} as T;
+    if (!serverMessage) {
+      return handleError(response);
     }
 
-    const data = await response.json();
-    return data as T;
-  } catch (error) {
-    if (error instanceof TypeError && error.message.includes('fetch')) {
-      return handleNetworkError(error);
-    }
-    throw error;
+    store.dispatch(
+      setError({
+        message: serverMessage,
+        code: `HTTP_${response.status}`
+      })
+    );
+    throw new Error(serverMessage);
   }
+
+  // Handle empty responses
+  const contentType = response.headers.get('content-type');
+  if (!contentType || !contentType.includes('application/json')) {
+    return {} as T;
+  }
+
+  const data = await response.json();
+  return data as T;
 };
 
 // Convenience methods

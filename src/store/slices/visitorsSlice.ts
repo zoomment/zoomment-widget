@@ -17,7 +17,7 @@ export const getVisitors = createAsyncThunk(
   'visitors/getVisitors',
   async () => {
     const pageId = `${window.location.hostname}${window.location.pathname}`;
-    const response = await apiPost<{ count?: number } | number>(`/visitors?pageId=${encodeURI(pageId)}`);
+    const response = await apiPost<{ count?: number } | number>(`/visitors?pageId=${encodeURIComponent(pageId)}`);
     const count = typeof response === 'number' ? response : response?.count || 0;
     return count;
   }

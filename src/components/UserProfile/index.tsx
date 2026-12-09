@@ -1,37 +1,25 @@
 import React, { useCallback } from 'react';
-import Cookies from 'js-cookie';
-import { jwtDecode } from 'jwt-decode';
+import { useTranslation } from 'react-i18next';
 import { Profile, Logout } from './style';
-import { getToken } from 'utils/getToken';
+import { clearToken, getTokenPayload } from 'utils/getToken';
 
 function UserProfile() {
-  const token = getToken();
-  const payload = jwtDecode(token) as { email?: string; [key: string]: any };
+  const { t } = useTranslation();
+  const payload = getTokenPayload();
 
   const onLogout = useCallback(() => {
-    const hostname = window.location.hostname;
-    Cookies.remove('zoommentToken', {
-      path: '/',
-      secure: true,
-      sameSite: 'lax',
-      domain: `.${hostname}`
-    });
-
-    const url = new URL(window.location.href);
-
-    if (url.searchParams.has('zoommentToken')) {
-      url.searchParams.delete('zoommentToken');
-    }
-
-    window.location.href = url.toString();
+    clearToken();
+    // reload() rather than assigning href: same-URL-with-hash wouldn't reload
+    window.location.reload();
   }, []);
 
+  const label = payload?.email || payload?.name;
+  if (!label) return null;
+
   return (
-    payload && payload.email && (
-      <Profile>
-        {payload.email} (<Logout onClick={onLogout}>logout</Logout>)
-      </Profile>
-    )
+    <Profile>
+      {label} (<Logout onClick={onLogout}>{t('LOGOUT')}</Logout>)
+    </Profile>
   );
 }
 
