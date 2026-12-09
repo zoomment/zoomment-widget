@@ -103,3 +103,24 @@ describe('normalizeComment', () => {
     expect(n.replies[0].isOwn).toBe(false);
   });
 });
+
+describe('commentDeleted (owner panel deletion)', () => {
+  it('removes a top-level comment and adjusts counters', async () => {
+    const { commentDeleted } = await import('../src/store/slices/commentsSlice');
+    let state = loaded();
+    state = reducer(state, commentDeleted('1'));
+    expect(state.comments.map(x => x._id)).toEqual(['2']);
+    expect(state.total).toBe(3);
+    expect(state.skip).toBe(1);
+  });
+
+  it('removes a loaded reply and is a no-op for unknown ids', async () => {
+    const { commentDeleted } = await import('../src/store/slices/commentsSlice');
+    let state = loaded();
+    state = reducer(state, addComment.fulfilled(c('r', { parentId: '1' }), 'a1', {}));
+    state = reducer(state, commentDeleted('r'));
+    expect(state.comments[0].replies).toEqual([]);
+    const before = state;
+    expect(reducer(state, commentDeleted('nope'))).toEqual(before);
+  });
+});

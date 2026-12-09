@@ -10,6 +10,8 @@ export type TokenPayload = {
   name?: string;
   role?: number | string;
   exp?: number;
+  /** Hostname the token was issued for (domain-scoped tokens); absent on legacy tokens */
+  domain?: string;
   [key: string]: unknown;
 };
 
@@ -39,6 +41,20 @@ export const isUsableToken = (token: string | null | undefined, now: number = Da
   const payload = decodeToken(token);
   return !!payload && !isTokenExpired(payload, now);
 };
+
+/** Scoped token issued for the page's hostname (legacy tokens have no domain). */
+export const isScopedToken = (payload: TokenPayload | null | undefined) =>
+  !!payload && typeof payload.domain === 'string' && !!payload.domain;
+
+/**
+ * A token can be used on this page when it is legacy (no domain claim, kept until the
+ * cutover) or was issued for this hostname. A token of another domain (e.g. a parent
+ * domain cookie visible on a subdomain) is ignored: the visitor is treated as a guest.
+ */
+export const tokenMatchesHost = (
+  payload: TokenPayload | null | undefined,
+  hostname: string = window.location.hostname
+) => !!payload && (!isScopedToken(payload) || String(payload.domain).toLowerCase() === hostname.toLowerCase());
 
 /** Returns `url` with the zoommentToken query param removed (rest preserved). */
 export const stripTokenParam = (url: string): string => {
@@ -92,26 +108,65 @@ const consumeUrlToken = () => {
   }
 };
 
+/**
+ * All values of the token cookie. Cookies set on a parent domain and on this host can
+ * both be visible, so js-cookie's single value isn't enough.
+ */
+const getCookieTokens = (): string[] => {
+  const values: string[] = [];
+  let raw = '';
+  try {
+    raw = document.cookie || '';
+  } catch {
+    return values;
+  }
+  raw.split(';').forEach(part => {
+    const index = part.indexOf('=');
+    if (index === -1) return;
+    if (part.slice(0, index).trim() !== COOKIE_NAME) return;
+    const value = part.slice(index + 1).trim();
+    try {
+      values.push(decodeURIComponent(value));
+    } catch {
+      values.push(value);
+    }
+  });
+  return values;
+};
+
+const usableHere = (token: string) => {
+  const payload = decodeToken(token);
+  return !!payload && !isTokenExpired(payload) && tokenMatchesHost(payload);
+};
+
 export const getToken = (): string => {
   consumeUrlToken();
 
   if (urlToken) {
-    if (isUsableToken(urlToken)) return urlToken;
+    if (usableHere(urlToken)) return urlToken;
     urlToken = '';
   }
 
-  const cookieToken = Cookies.get(COOKIE_NAME);
-  if (!cookieToken) return '';
-
-  const payload = decodeToken(cookieToken);
-  if (!payload) {
-    // Malformed token stored in the cookie: drop it and treat as logged out.
-    removeTokenCookie();
-    return '';
+  let malformed = false;
+  for (const cookieToken of getCookieTokens()) {
+    if (!cookieToken) continue;
+    const payload = decodeToken(cookieToken);
+    if (!payload) {
+      malformed = true;
+      continue;
+    }
+    if (isTokenExpired(payload) || !tokenMatchesHost(payload)) continue;
+    return cookieToken;
   }
-  if (isTokenExpired(payload)) return '';
 
-  return cookieToken;
+  // Malformed token stored in the cookie: drop it and treat as logged out.
+  if (malformed) removeTokenCookie();
+  return '';
+};
+
+/** Forgets the in-memory URL (magic link) token so a newly saved cookie token wins. */
+export const forgetUrlToken = () => {
+  urlToken = '';
 };
 
 /** Logs out: forgets the in-memory URL token and removes the cookie. */

@@ -9,6 +9,7 @@ import Comments from 'components/Comments';
 import Footer from 'components/Footer';
 import ReactionsComponent from './components/Reactions';
 import Visitors from './components/Visitors';
+import UserProfile from './components/UserProfile';
 
 import { parseEmotions } from './utils/emotions';
 import { getPageId, onPageChange } from './utils/urlChange';
@@ -45,9 +46,13 @@ const App = ({ commentsElement }: { commentsElement: HTMLElement }) => {
       <LanguageProvider language={language}>
         <FadeIn>
           <NotificationDisplay />
-          <React.Fragment key={pageId}>
+          <React.Fragment key={`${pageId}:top`}>
             {emotions.length > 0 && <ReactionsComponent emotions={emotions} />}
             {visitors === 'true' && <Visitors />}
+          </React.Fragment>
+          {/* Session UI is not page-specific: keep it mounted across SPA navigation */}
+          <UserProfile />
+          <React.Fragment key={`${pageId}:main`}>
             <Editor />
             <Comments gravatar={gravatar} />
           </React.Fragment>

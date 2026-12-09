@@ -176,6 +176,27 @@ const commentsSlice = createSlice({
     },
     setSort: (state, action: PayloadAction<SortOrder>) => {
       state.sort = action.payload;
+    },
+    /** A comment was deleted elsewhere (owner panel): drop it (and its replies) if shown. */
+    commentDeleted: (state, action: PayloadAction<string>) => {
+      const id = action.payload;
+      if (state.comments.some(c => c._id === id)) {
+        state.comments = state.comments.filter(c => c._id !== id);
+        state.total = Math.max(0, state.total - 1);
+        state.skip = Math.max(0, state.skip - 1);
+        if (state.replayTo && (state.replayTo._id === id || state.replayTo.parentId === id)) {
+          state.replayTo = undefined;
+        }
+        return;
+      }
+      state.comments.forEach(parent => {
+        if (!parent.replies || !parent.replies.some(r => r._id === id)) return;
+        parent.replies = parent.replies.filter(r => r._id !== id);
+        if (parent.repliesCount !== undefined && parent.repliesCount > 0) {
+          parent.repliesCount -= 1;
+        }
+      });
+      if (state.replayTo?._id === id) state.replayTo = undefined;
     }
   },
   extraReducers: (builder) => {
@@ -333,5 +354,5 @@ const commentsSlice = createSlice({
   }
 });
 
-export const { replay, setSort } = commentsSlice.actions;
+export const { replay, setSort, commentDeleted } = commentsSlice.actions;
 export default commentsSlice.reducer;

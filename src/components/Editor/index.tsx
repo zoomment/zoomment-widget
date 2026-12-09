@@ -3,9 +3,9 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { addComment } from '../../store/slices/commentsSlice';
 import { IComment } from '../../store/slices/commentsSlice';
 import { Container, Textarea, Button, Footer, Input, Form } from './style';
-import UserProfile from 'components/UserProfile';
+import { Profile } from 'components/UserProfile/style';
 import { useTranslation } from 'react-i18next';
-import { getPageUrl, getToken, getTokenPayload } from 'utils/getToken';
+import { getPageUrl } from 'utils/getToken';
 import { CACHE_KEYS, cacheGet, cacheSet } from 'utils/storage';
 
 type Props = {
@@ -24,8 +24,10 @@ export default function Editor({ replyTo }: Props) {
   const dispatch = useAppDispatch();
   const loading = useAppSelector((state) => state.comments.addingComment);
   
-  // Get token - could change if user logs in/out, but typically stable during session
-  const token = getToken();
+  // Signed-in session (code sign-in or legacy magic link). A token issued for another
+  // domain is never returned by getToken(), so such visitors post as guests.
+  const token = useAppSelector((state) => state.auth.token);
+  const user = useAppSelector((state) => state.auth.user);
 
   // Update body when replyTo changes
   useEffect(() => {
@@ -71,10 +73,9 @@ export default function Editor({ replyTo }: Props) {
       parentId
     };
 
-    if (getToken()) {
+    if (token) {
       // Logged in: the server takes identity from the token. Only send what the
-      // token itself provides, never stale cached guest values.
-      const user = getTokenPayload();
+      // session itself provides, never stale cached guest values.
       if (user?.email) payload.email = user.email;
       if (user?.name) payload.author = user.name;
     } else {
@@ -90,7 +91,7 @@ export default function Editor({ replyTo }: Props) {
       .catch(() => {
         // Error is handled globally by apiClient and shown by NotificationDisplay
       });
-  }, [body, email, name, parentId, dispatch]);
+  }, [body, email, name, parentId, dispatch, token, user]);
 
   // Handle keyboard shortcut (Cmd/Ctrl + Enter)
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
@@ -126,7 +127,7 @@ export default function Editor({ replyTo }: Props) {
         />
         <Footer>
           {token ? (
-            <UserProfile />
+            <Profile title={user?.email}>{user?.name || user?.email}</Profile>
           ) : (
             <>
               <Input

@@ -79,6 +79,12 @@ The widget communicates with the Zoomment API. Set the `REACT_APP_API_URL` envir
 API_URL=https://api.zoomment.com
 ```
 
+`REACT_APP_DASHBOARD_URL` (optional, default `https://zoomment.com`) is the website used for RSS feed and admin links in the site owner panel.
+
+## Deployment
+
+The site owner panel is a separate, lazily loaded file (`docs/admin.<hash>.js`). Upload every file from `docs/` next to `zoomment.min.js`: the widget loads the panel from the same location as its own script.
+
 ## License
 
 MIT

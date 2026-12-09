@@ -1,19 +1,31 @@
 import Cookies from 'js-cookie';
-import { getToken } from './getToken';
-import { store } from '../store';
-import { setToken } from '../store/slices/requestsSlice';
+import { forgetUrlToken, getToken } from './getToken';
 
-export const syncTokenToCookie = () => {
+const COOKIE_NAME = 'zoommentToken';
+
+// No store import here: auth code imports this module, and the store imports the slices.
+
+/** Writes the token cookie (attributes unchanged from the original widget). */
+export const writeTokenCookie = (token: string) => {
+  const hostname = window.location.hostname;
+  Cookies.set(COOKIE_NAME, token, {
+    expires: 600,
+    path: '/',
+    secure: true,
+    sameSite: 'lax',
+    domain: `.${hostname}`
+  });
+};
+
+/** Persists the current token (e.g. from a magic link) to the cookie; returns it. */
+export const syncTokenToCookie = (): string => {
   const token = getToken();
-  if (token) {
-    const hostname = window.location.hostname;
-    Cookies.set('zoommentToken', token, {
-      expires: 600,
-      path: '/',
-      secure: true,
-      sameSite: 'lax',
-      domain: `.${hostname}`
-    });
-    store.dispatch(setToken(token));
-  }
+  if (token) writeTokenCookie(token);
+  return token;
+};
+
+/** Stores a token received from code sign-in; it replaces any magic-link token. */
+export const saveToken = (token: string) => {
+  forgetUrlToken();
+  writeTokenCookie(token);
 };

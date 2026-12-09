@@ -17,7 +17,29 @@ interface RequestConfig {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   body?: any;
   headers?: Record<string, string>;
+  /** Don't show the error in the global notification (caller displays it inline) */
+  silent?: boolean;
 }
+
+/** Error thrown by apiRequest; `status` is the HTTP status (0 for network errors). */
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    // Keep instanceof working when compiled to ES5
+    Object.setPrototypeOf(this, ApiError.prototype);
+  }
+}
+
+export const isApiError = (error: unknown): error is ApiError =>
+  error instanceof ApiError ||
+  (!!error && typeof error === 'object' && (error as any).name === 'ApiError');
+
+/** Legacy (non domain-scoped) tokens get 403 'Please sign in again' from scoped routes */
+export const isReauthError = (error: unknown) =>
+  isApiError(error) && error.status === 403 && /sign in again/i.test(error.message);
 
 const getDefaultHeaders = (): Record<string, string> => {
   const fingerprint = getFingerprint();
@@ -30,63 +52,42 @@ const getDefaultHeaders = (): Record<string, string> => {
   };
 };
 
-const handleError = (response: Response): never => {
-  let errorMessage = 'Something went wrong!';
-  let errorCode: string | undefined;
-
-  const status = response.status;
-  errorCode = `HTTP_${status}`;
-
-  // Handle specific status codes
+const statusMessage = (status: number): string => {
   switch (status) {
     case 401:
-      errorMessage = 'Unauthorized. Please check your credentials.';
-      break;
+      return 'Unauthorized. Please check your credentials.';
     case 403:
-      errorMessage = 'Access forbidden.';
-      break;
+      return 'Access forbidden.';
     case 404:
-      errorMessage = 'Resource not found.';
-      break;
+      return 'Resource not found.';
     case 500:
-      errorMessage = 'Internal server error. Please try again later.';
-      break;
+      return 'Internal server error. Please try again later.';
     case 503:
-      errorMessage = 'Service unavailable. Please try again later.';
-      break;
+      return 'Service unavailable. Please try again later.';
     default:
-      errorMessage = `Server error (${status})`;
+      return `Server error (${status})`;
   }
-
-  store.dispatch(
-    setError({
-      message: errorMessage,
-      code: errorCode
-    })
-  );
-
-  throw new Error(errorMessage);
 };
 
-const handleNetworkError = (error: Error): never => {
-  const errorCode = 'NETWORK_ERROR';
-  const errorMessage = 'Network error. Please check your connection.';
+export const NETWORK_ERROR_MESSAGE = 'Network error. Please check your connection.';
 
-  store.dispatch(
-    setError({
-      message: errorMessage,
-      code: errorCode
-    })
-  );
-
-  throw error;
+const fail = (message: string, status: number, silent?: boolean): never => {
+  if (!silent) {
+    store.dispatch(
+      setError({
+        message,
+        code: status ? `HTTP_${status}` : 'NETWORK_ERROR'
+      })
+    );
+  }
+  throw new ApiError(message, status);
 };
 
 export const apiRequest = async <T = any>(
   endpoint: string,
   config: RequestConfig = {}
 ): Promise<T> => {
-  const { method = 'GET', body, headers = {} } = config;
+  const { method = 'GET', body, headers = {}, silent } = config;
 
   const apiBaseURL = getBaseURL();
   const url = `${apiBaseURL}${endpoint}`;
@@ -97,7 +98,9 @@ export const apiRequest = async <T = any>(
   const pageId = `${window.location.hostname}${window.location.pathname}`;
   const requestBody = body && (method === 'POST' || method === 'PUT' || method === 'PATCH')
     ? JSON.stringify({ ...body, pageId })
-    : undefined;
+    : body && method === 'DELETE'
+      ? JSON.stringify(body)
+      : undefined;
 
   let response: Response;
   try {
@@ -106,8 +109,8 @@ export const apiRequest = async <T = any>(
       headers: mergedHeaders,
       body: requestBody
     });
-  } catch (error) {
-    return handleNetworkError(error as Error);
+  } catch {
+    return fail(NETWORK_ERROR_MESSAGE, 0, silent);
   }
 
   if (!response.ok) {
@@ -127,17 +130,7 @@ export const apiRequest = async <T = any>(
       }
     }
 
-    if (!serverMessage) {
-      return handleError(response);
-    }
-
-    store.dispatch(
-      setError({
-        message: serverMessage,
-        code: `HTTP_${response.status}`
-      })
-    );
-    throw new Error(serverMessage);
+    return fail(serverMessage || statusMessage(response.status), response.status, silent);
   }
 
   // Handle empty responses
@@ -162,3 +155,10 @@ export const apiPut = <T = any>(endpoint: string, body?: any, headers?: Record<s
 
 export const apiDelete = <T = any>(endpoint: string, headers?: Record<string, string>) =>
   apiRequest<T>(endpoint, { method: 'DELETE', headers });
+
+/** Request whose errors are shown inline by the caller instead of the global notification */
+export const apiSilent = <T = any>(
+  method: NonNullable<RequestConfig['method']>,
+  endpoint: string,
+  body?: any
+) => apiRequest<T>(endpoint, { method, body, silent: true });

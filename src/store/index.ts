@@ -4,6 +4,8 @@ import reactionsReducer from './slices/reactionsSlice';
 import visitorsReducer from './slices/visitorsSlice';
 import requestsReducer from './slices/requestsSlice';
 import votesReducer from './slices/votesSlice';
+import authReducer from './slices/authSlice';
+import { setToken } from './slices/requestsSlice';
 import { syncTokenToCookie } from '../utils/tokenManager';
 
 export const store = configureStore({
@@ -12,12 +14,14 @@ export const store = configureStore({
     reactions: reactionsReducer,
     visitors: visitorsReducer,
     requests: requestsReducer,
-    votes: votesReducer
+    votes: votesReducer,
+    auth: authReducer
   }
 });
 
 // Sync token to cookie after store creation
-syncTokenToCookie();
+const initialToken = syncTokenToCookie();
+if (initialToken) store.dispatch(setToken(initialToken));
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

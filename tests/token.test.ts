@@ -77,3 +77,45 @@ describe('URL handling', () => {
     expect(mod.getToken()).toBe('');
   });
 });
+
+describe('domain-scoped tokens', () => {
+  beforeEach(async () => {
+    Object.keys(Cookies.get()).forEach(name => Cookies.remove(name));
+  });
+
+  it('tokenMatchesHost: legacy tokens match everywhere, scoped only their domain', async () => {
+    const { tokenMatchesHost, isScopedToken } = await import('../src/utils/getToken');
+    expect(tokenMatchesHost({ id: 'u' }, 'a.com')).toBe(true);
+    expect(tokenMatchesHost({ id: 'u', domain: 'a.com' }, 'a.com')).toBe(true);
+    expect(tokenMatchesHost({ id: 'u', domain: 'a.com' }, 'blog.a.com')).toBe(false);
+    expect(tokenMatchesHost(null, 'a.com')).toBe(false);
+    expect(isScopedToken({ id: 'u', domain: 'a.com' })).toBe(true);
+    expect(isScopedToken({ id: 'u' })).toBe(false);
+  });
+
+  it('getToken ignores a token issued for another domain (guest)', async () => {
+    const { vi } = await import('vitest');
+    vi.resetModules();
+    const mod = await import('../src/utils/getToken');
+    window.history.replaceState(null, '', '/page');
+    document.cookie = `zoommentToken=${makeToken({ id: 'u1', domain: 'other.example', exp: future })}; path=/`;
+    expect(mod.getToken()).toBe('');
+    document.cookie = `zoommentToken=${makeToken({ id: 'u1', domain: 'localhost', exp: future })}; path=/`;
+    expect(mod.getToken()).not.toBe('');
+  });
+
+  it('saveToken replaces an in-memory magic-link token', async () => {
+    const { vi } = await import('vitest');
+    vi.resetModules();
+    const mod = await import('../src/utils/getToken');
+    const { saveToken } = await import('../src/utils/tokenManager');
+    const legacy = makeToken({ id: 'old', exp: future });
+    window.history.replaceState(null, '', `/page?zoommentToken=${legacy}`);
+    expect(mod.getToken()).toBe(legacy);
+    const scoped = makeToken({ id: 'new', domain: 'localhost', exp: future });
+    // jsdom refuses secure cookies on http; write it plainly after saveToken clears the memory token
+    saveToken(scoped);
+    document.cookie = `zoommentToken=${scoped}; path=/`;
+    expect(mod.getToken()).toBe(scoped);
+  });
+});

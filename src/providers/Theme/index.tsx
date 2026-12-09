@@ -3,6 +3,10 @@ import { ThemeProvider } from 'styled-components';
 
 const themes = {
   black: {
+    // Surfaces (owner panel / dialogs)
+    panelBackground: '#0b0b0b',
+    overlayBackground: 'rgba(0, 0, 0, 0.7)',
+    errorBackground: 'rgba(239, 68, 68, 0.12)',
     // Text colors
     textColor: '#fff',
     textMuted: '#afb0b1',
@@ -28,6 +32,10 @@ const themes = {
     linkColorHover: '#4096ff'
   },
   dark: {
+    // Surfaces (owner panel / dialogs)
+    panelBackground: '#1f232d',
+    overlayBackground: 'rgba(0, 0, 0, 0.6)',
+    errorBackground: 'rgba(239, 68, 68, 0.12)',
     // Text colors
     textColor: '#fff',
     textMuted: '#606984',
@@ -53,6 +61,10 @@ const themes = {
     linkColorHover: '#4096ff'
   },
   light: {
+    // Surfaces (owner panel / dialogs)
+    panelBackground: '#ffffff',
+    overlayBackground: 'rgba(15, 23, 42, 0.45)',
+    errorBackground: 'rgba(220, 38, 38, 0.08)',
     // Text colors
     textColor: '#2a2e2e',
     textMuted: '#687a86',
