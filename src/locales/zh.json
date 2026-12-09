@@ -20,5 +20,6 @@
 	"DOWNVOTE": "反对",
 	"COMMENT_ADDED": "评论添加成功！",
 	"NEWEST": "最新",
-	"OLDEST": "最旧"
+	"OLDEST": "最旧",
+	"LOGOUT": "退出登录"
 }

@@ -20,5 +20,6 @@
 	"DOWNVOTE": "Votar en contra",
 	"COMMENT_ADDED": "¡Comentario añadido correctamente!",
 	"NEWEST": "Más recientes",
-	"OLDEST": "Más antiguos"
+	"OLDEST": "Más antiguos",
+	"LOGOUT": "cerrar sesión"
 }

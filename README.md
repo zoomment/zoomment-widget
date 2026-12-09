@@ -11,7 +11,7 @@ Comments and reactions for your website with less than 500kb. 💬👁️😀
 - 😀 **Reactions** - Customizable emoji reactions
 - 👁️ **Page Views** - Track page view counts
 - 🎨 **Themes** - Light, dark, and black themes
-- 🌍 **i18n** - Multi-language support (EN, ES, RU, HY, HYW, ZH)
+- 🌍 **i18n** - Multi-language support (EN, ES, RU, HY, HYW, ZH, AR)
 - 📱 **Responsive** - Works on all devices
 - ⚡ **Lightweight** - Less than 500kb
 
@@ -40,7 +40,7 @@ Options can be passed via data attributes for comment section.
 | Attribute Name | Possible values                                        | Default   |
 | -------------- | ------------------------------------------------------ | --------- |
 | data-theme     | light, dark, black                                     | light     |
-| data-language  | en, hy, hyw, ru, zh, es                                | en        |
+| data-language  | en, hy, hyw, ru, zh, es, ar                            | en        |
 | data-emotions  | list comma separated emojis, leave empty if not needed | -         |
 | data-gravatar  | Gravatar placeholder style (monsterid, identicon, etc) | monsterid |
 | data-visitors  | true, false - show/hide page view counter              | false     |

@@ -8,7 +8,7 @@ export default function Footer() {
   return (
     <Container>
       {t('POWERED_BY')}
-      <Link href="https://zoomment.com" target="_blanck">
+      <Link href="https://zoomment.com" target="_blank" rel="noopener noreferrer">
         zoomment.com
       </Link>
       <Heart />

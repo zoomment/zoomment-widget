@@ -20,5 +20,6 @@
   "DOWNVOTE": "Downvote",
   "COMMENT_ADDED": "Comment added successfully!",
   "NEWEST": "Newest",
-  "OLDEST": "Oldest"
+  "OLDEST": "Oldest",
+  "LOGOUT": "logout"
 }

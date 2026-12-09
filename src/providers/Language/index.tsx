@@ -19,9 +19,19 @@ const resources = {
   ar: { translation: ar }
 };
 
+// Initialise with the host's data-language right away (resources are bundled, so
+// init is synchronous) to avoid a flash of English before the effect runs.
+const getInitialLanguage = () => {
+  try {
+    return document.getElementById('zoomment')?.getAttribute('data-language') || 'en';
+  } catch {
+    return 'en';
+  }
+};
+
 i18n.use(initReactI18next).init({
   resources,
-  lng: 'en',
+  lng: getInitialLanguage(),
   fallbackLng: 'en',
   keySeparator: false,
   interpolation: {
@@ -36,8 +46,9 @@ type Props = {
 
 export default function LanguageProvider(props: Props) {
   useEffect(() => {
-    if (props.language) {
-      i18n.changeLanguage(props.language);
+    const next = props.language || 'en';
+    if (i18n.language !== next) {
+      i18n.changeLanguage(next);
     }
   }, [props.language]);
 
