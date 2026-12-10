@@ -316,6 +316,8 @@ The widget sets no page background. Text, hairlines and tints are tuned to sit o
 
 **The Borrowed Ground Rule.** The widget never paints its own page background. Only floating menus get a fill (Menu Surface); everything else is transparent over the host.
 
+**The Host-Proof Rule.** Host CSS never reaches the widget (`src/utils/isolation.ts`). Every element under `#zoomment` and the dashboard dialog (`#zoomment-dialog`) starts from browser defaults (`all: revert` at two IDs of weight, including `::before`, `::after` and placeholders), the roots pin inherited text properties, and a stylis plugin adds three IDs to every styled-components selector so widget rules outrank both. Write components normally: any property a component does not set is the browser default, never the host's. Plain `<svg>`/`<path>` are exempt from the revert (it would drop their attributes) and get a fixed 1em icon rule instead. Only host `!important` rules can still get through.
+
 **The Same Roles Rule.** Dark and black are translations, not redesigns: every role keeps its job and only its value changes per theme.
 
 ## Typography

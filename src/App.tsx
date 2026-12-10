@@ -10,6 +10,7 @@ import Footer from 'components/Footer';
 import ReactionsComponent from './components/Reactions';
 import TopBar from './components/TopBar';
 import OwnerPanelHost from './components/OwnerPanelHost';
+import { IsolationStyle } from './utils/isolation';
 
 import { parseEmotions } from './utils/emotions';
 import { getPageId, onPageChange } from './utils/urlChange';
@@ -45,6 +46,8 @@ const App = ({ commentsElement }: { commentsElement: HTMLElement }) => {
 
   return (
     <ThemeProvider theme={theme}>
+      {/* Browser defaults inside the widget, whatever the host page's CSS says */}
+      <IsolationStyle />
       <LanguageProvider language={language}>
         <FadeIn>
           <NotificationDisplay />

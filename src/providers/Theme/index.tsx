@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheetManager, ThemeProvider } from 'styled-components';
 import containerQueries from '../../utils/containerQueries';
+import { isolationPlugin } from '../../utils/isolation';
 
 const themes = {
   black: {
@@ -158,7 +159,7 @@ export default function Theme(props: Props) {
   const themeKey = (props.theme || 'light') as keyof typeof themes;
   const theme = themes[themeKey] || themes.light;
   return (
-    <StyleSheetManager stylisPlugins={[containerQueries]}>
+    <StyleSheetManager stylisPlugins={[containerQueries, isolationPlugin]}>
       <ThemeProvider theme={theme}>{props.children}</ThemeProvider>
     </StyleSheetManager>
   );

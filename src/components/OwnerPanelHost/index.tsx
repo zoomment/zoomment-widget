@@ -5,6 +5,7 @@ import CloseOutlined from '@ant-design/icons/CloseOutlined';
 import { useAppDispatch } from '../../store/hooks';
 import { closeOwnerPanel } from '../../store/slices/authSlice';
 import { lockScroll } from '../../utils/scrollLock';
+import { DIALOG_ROOT_ID } from '../../utils/isolation';
 import { PrimaryButton, QuietButton, Spinner, Row } from '../ui/style';
 import { Backdrop, Dialog, ShellHead, ShellTitle, ShellBody, ShellClose } from './style';
 
@@ -156,6 +157,7 @@ export default function OwnerPanelHost() {
 
   return createPortal(
     <Backdrop
+      id={DIALOG_ROOT_ID}
       dir={i18n.dir()}
       lang={i18n.language}
       data-zoomment-dialog=""
