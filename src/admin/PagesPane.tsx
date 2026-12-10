@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import FileOutlined from '@ant-design/icons/FileOutlined';
+import MessageOutlined from '@ant-design/icons/MessageOutlined';
 import { ErrorText, LinkButton } from '../components/ui/style';
 import { listOwnerPages, OwnerPage, OwnerPagesList } from './api';
 import { pageIsNew, pagePath, Removal, removedSince } from './model';
@@ -15,6 +17,7 @@ import {
   PageList,
   PageItem,
   PageButton,
+  PageIcon,
   PageLine,
   Path,
   PageMeta,
@@ -130,6 +133,7 @@ export default function PagesPane({
         onClick={() => onSelect(pageId)}
         title={title}
       >
+        <PageIcon aria-hidden>{pageId ? <FileOutlined /> : <MessageOutlined />}</PageIcon>
         <PageLine>
           {label}
           {fresh && <Pill>{t('NEW_BADGE')}</Pill>}

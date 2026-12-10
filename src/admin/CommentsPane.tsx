@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import LeftOutlined from '@ant-design/icons/LeftOutlined';
+import FileOutlined from '@ant-design/icons/FileOutlined';
 import { ErrorText, LinkButton } from '../components/ui/style';
 import { safeHttpUrl } from '../utils/config';
 import { listOwnerComments, OwnerComment } from './api';
@@ -17,14 +18,18 @@ import { useMounted, useOwnerRequest } from './useOwnerRequest';
 import {
   Comments,
   CommentItem,
+  CommentMain,
+  Avatar,
   Meta,
   MetaInfo,
+  Byline,
   Author,
   Ltr,
   Tag,
   CommentBody,
   CommentFoot,
   PageLink,
+  FootLink,
   PageText,
   FootActions,
   Pill,
@@ -58,6 +63,8 @@ export const hides = (state: DeleteState | undefined) =>
 
 /** Long comments show this many lines until expanded */
 const CLAMP_LINES = 8;
+const initial = (author: string) => Array.from(author.trim())[0]?.toUpperCase() || '?';
+
 const isLong = (body: string) =>
   body.length > 600 || body.split('\n').length > CLAMP_LINES;
 
@@ -232,55 +239,68 @@ export default function CommentsPane({
     }
     return (
       <CommentItem key={comment._id} $removed={gone}>
-        <Meta>
-          <MetaInfo data-dim="">
-            <Author>{comment.author}</Author>
-            {comment.email && <Ltr>{comment.email}</Ltr>}
-            <time
-              dateTime={comment.createdAt}
-              title={isNaN(date.getTime()) ? undefined : date.toLocaleString(lang)}
-            >
-              {relativeTime(comment.createdAt, lang)}
-            </time>
-            {comment.parentId && <Tag>{t('REPLY')}</Tag>}
-            {isNewSince(comment.createdAt, seenAt) && <Pill>{t('NEW_BADGE')}</Pill>}
-          </MetaInfo>
-          <FootActions>{actions}</FootActions>
-        </Meta>
-        {/* Removed comments shrink to one line, so a cleanup pass does not leave a list of ghosts */}
-        <CommentBody
-          data-dim=""
-          dir="auto"
-          $clamp={done ? 1 : long && !open ? CLAMP_LINES : undefined}
-        >
-          {comment.body}
-        </CommentBody>
-        {long && (
-          <div>
-            <RowAction
-              type="button"
-              aria-expanded={open}
-              onClick={() => setExpanded(prev => ({ ...prev, [comment._id]: !open }))}
-            >
-              {open ? t('SHOW_LESS') : t('SHOW_MORE')}
-            </RowAction>
-          </div>
-        )}
-        {!pageId && !done && (
-          <CommentFoot data-dim="">
-            {url ? (
-              <PageLink href={url} target="_blank" rel="noopener noreferrer" title={url}>
-                {path}
-              </PageLink>
-            ) : (
-              <PageText>{path}</PageText>
-            )}
-          </CommentFoot>
-        )}
-        {state === 'pending' && <UndoTimer aria-hidden />}
-        {state && typeof state === 'object' && (
-          <ErrorText role="alert">{state.error}</ErrorText>
-        )}
+        <Avatar aria-hidden data-dim="">
+          {initial(comment.author)}
+        </Avatar>
+        <CommentMain>
+          <Meta>
+            <MetaInfo data-dim="">
+              <Byline>
+                <Author>{comment.author}</Author>
+                <time
+                  dateTime={comment.createdAt}
+                  title={isNaN(date.getTime()) ? undefined : date.toLocaleString(lang)}
+                >
+                  {relativeTime(comment.createdAt, lang)}
+                </time>
+                {comment.parentId && <Tag>{t('REPLY')}</Tag>}
+                {isNewSince(comment.createdAt, seenAt) && <Pill>{t('NEW_BADGE')}</Pill>}
+              </Byline>
+              {comment.email && <Ltr>{comment.email}</Ltr>}
+            </MetaInfo>
+            <FootActions>{actions}</FootActions>
+          </Meta>
+          {/* Removed comments shrink to one line, so a cleanup pass does not leave a list of ghosts */}
+          <CommentBody
+            data-dim=""
+            dir="auto"
+            $clamp={done ? 1 : long && !open ? CLAMP_LINES : undefined}
+          >
+            {comment.body}
+          </CommentBody>
+          {long && (
+            <div>
+              <RowAction
+                type="button"
+                aria-expanded={open}
+                onClick={() => setExpanded(prev => ({ ...prev, [comment._id]: !open }))}
+              >
+                {open ? t('SHOW_LESS') : t('SHOW_MORE')}
+              </RowAction>
+            </div>
+          )}
+          {!pageId && !done && (
+            <CommentFoot data-dim="">
+              <FileOutlined aria-hidden />
+              {url ? (
+                <FootLink
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={url}
+                >
+                  {path}
+                </FootLink>
+              ) : (
+                <PageText>{path}</PageText>
+              )}
+            </CommentFoot>
+          )}
+          {state === 'pending' && <UndoTimer aria-hidden />}
+          {state && typeof state === 'object' && (
+            <ErrorText role="alert">{state.error}</ErrorText>
+          )}
+        </CommentMain>
       </CommentItem>
     );
   };

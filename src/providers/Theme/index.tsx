@@ -6,6 +6,8 @@ const themes = {
   black: {
     // Floating surfaces: account menu, dashboard dialog
     menuBackground: '#141414',
+    // Second neutral layer: the dashboard's page list (navigation)
+    paneBackground: '#0b0b0b',
     // Elevation of floating surfaces (menus, the dashboard dialog)
     menuShadow: '0 6px 20px rgba(0, 0, 0, 0.6)',
     // Dims the host page behind the dashboard dialog
@@ -52,6 +54,8 @@ const themes = {
   dark: {
     // Floating surfaces: account menu, dashboard dialog
     menuBackground: '#262a35',
+    // Second neutral layer: the dashboard's page list (navigation)
+    paneBackground: '#20232c',
     // Elevation of floating surfaces (menus, the dashboard dialog)
     menuShadow: '0 6px 20px rgba(0, 0, 0, 0.45)',
     // Dims the host page behind the dashboard dialog
@@ -98,6 +102,8 @@ const themes = {
   light: {
     // Floating surfaces: account menu, dashboard dialog
     menuBackground: '#ffffff',
+    // Second neutral layer: the dashboard's page list (navigation)
+    paneBackground: '#f6f7f9',
     // Elevation of floating surfaces (menus, the dashboard dialog)
     menuShadow: '0 6px 20px rgba(0, 0, 0, 0.12)',
     // Dims the host page behind the dashboard dialog

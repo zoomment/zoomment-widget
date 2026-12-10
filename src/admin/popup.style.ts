@@ -149,8 +149,14 @@ export const Pane = styled.section`
   }
 `;
 
+/* Navigation: its own neutral layer, so it never reads as more content */
 export const ListPane = styled(Pane)`
+  background: ${props => props.theme.paneBackground};
   border-inline-end: 1px solid ${props => props.theme.dividerColor};
+  /* Fields sit on the dialog surface, lifted off the tinted pane */
+  input {
+    background: ${props => props.theme.menuBackground};
+  }
   ${phone(css`
     border-inline-end: none;
   `)}
@@ -192,24 +198,33 @@ export const Scroll = styled.div`
 
 export const PageList = styled.ul`
   margin: 0;
-  padding: 4px 0;
+  padding: 6px 8px;
   list-style: none;
 `;
 
+/* "All comments" is the site-wide view; the pages follow below a hairline */
 export const PageItem = styled.li`
   margin: 0;
   padding: 0;
+  &:first-child:not(:last-child) {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid ${props => props.theme.dividerColor};
+  }
 `;
 
+/* Icon column, then the path over its counts */
 export const PageButton = styled.button`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
   width: 100%;
   margin: 0;
-  padding: 9px 16px;
+  padding: 8px 10px;
   border: none;
-  border-radius: 0;
+  border-radius: 6px;
   cursor: pointer;
   font: inherit;
   text-align: start;
@@ -225,12 +240,22 @@ export const PageButton = styled.button`
   ${focusInset};
 `;
 
+export const PageIcon = styled.span`
+  display: inline-flex;
+  justify-content: center;
+  font-size: 14px;
+  color: ${props => props.theme.textMuted};
+  [aria-current='true'] > & {
+    color: ${props => props.theme.pillColor};
+  }
+`;
+
 export const PageLine = styled.span`
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.35;
   [aria-current='true'] > & {
@@ -250,6 +275,7 @@ export const Path = styled.span`
 `;
 
 export const PageMeta = styled.span`
+  grid-column: 2;
   font-size: 12px;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;

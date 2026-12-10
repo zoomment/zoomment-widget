@@ -13,6 +13,7 @@ colors:
   light-field-border: "#868f97"
   light-border: "#d9d9d9"
   light-menu-surface: "#ffffff"
+  light-pane-surface: "#f6f7f9"
   light-backdrop: "rgba(15, 23, 42, 0.4)"
   light-input-fill: "#f6f8f9"
   light-row-hover: "rgba(15, 23, 42, 0.035)"
@@ -30,6 +31,7 @@ colors:
   dark-field-border: "#707a8e"
   dark-border: "#393f4f"
   dark-menu-surface: "#262a35"
+  dark-pane-surface: "#20232c"
   dark-backdrop: "rgba(8, 10, 15, 0.62)"
   dark-input-fill: "#282c37"
   dark-row-hover: "rgba(255, 255, 255, 0.04)"
@@ -47,6 +49,7 @@ colors:
   black-field-border: "#6b6b6b"
   black-border: "#2d2d2d"
   black-menu-surface: "#141414"
+  black-pane-surface: "#0b0b0b"
   black-backdrop: "rgba(0, 0, 0, 0.72)"
   black-input-fill: "#000000"
   black-row-hover: "rgba(255, 255, 255, 0.05)"
@@ -302,6 +305,7 @@ The widget sets no page background. Text, hairlines and tints are tuned to sit o
 - **Field Edge** (light-field-border / dark-field-border / black-field-border): the 1px edge of every field (composer textarea, identity fields, sign-in and dashboard inputs), and the hover border of reaction tiles. At least 3:1 against both the field fill and the page: light 3.29:1 on white and 3.09:1 on #f6f8f9; dark 3.64:1 on #1f232d and 3.23:1 on #282c37; black 3.24:1 on black.
 - **Focus Ring** (light-focus-ring / dark-focus-ring / black-focus-ring): the one focus colour for every control, outlines and focused field edges alike. Light uses Post Blue (4.71:1 on white, 4.42:1 on #f6f8f9); dark and black use Pill Blue #69b1ff (6.98:1 on #1f232d, 6.2:1 on #282c37, 6.37:1 on the dark menu, 9.33:1 on black).
 - **Menu Surface** (light-menu-surface / dark-menu-surface / black-menu-surface): the only filled surface: the floating account menu and the dashboard dialog.
+- **Pane Surface** (light-pane-surface / dark-pane-surface / black-pane-surface, theme key `paneBackground`): the dashboard's second neutral layer. Only the page list (navigation) sits on it, so it never reads as content; fields on it take Menu Surface. Also the fill of the dashboard's comment avatars.
 - **Backdrop** (light-backdrop / dark-backdrop / black-backdrop): dims the host page behind the dashboard dialog.
 - **Field Fill** (light-input-fill / dark-input-fill / black-input-fill): the shared text input in sign-in and dashboard. The composer's own fields are transparent.
 - **Row Tints** (row-hover, row-selected): translucent overlays for hover on rows, menu items, quiet buttons and vote buttons, and for the selected dashboard page. Also the placeholder fill behind an avatar while it loads.
@@ -421,8 +425,8 @@ Avatar in the gutter; then a header of name (14px/600, a 12px green verified che
 ### Owner dashboard (dialog)
 A modal dialog portalled to the page body (`role="dialog"`, `aria-modal`, labelled by its title). It resets inherited host CSS at its root (system type, 15px/1.5, Ink, start alignment, border-box) and sits at a very high z-index over a Backdrop. Desktop: `min(1080px, 100vw - 48px)` by `min(760px, 100vh - 48px)`, centred, 12px radius, Menu Surface fill, menu lift shadow. At 640px and below (viewport query, since it is fixed to the viewport) it fills the screen with no radius. Opening fades the backdrop and scales the dialog from 0.98 over 150ms (exponential ease-out); both are off under reduced motion. Focus moves to the page search (on phones it stays on the dialog, so the keyboard does not open over the list); Tab is trapped; Esc in a filled search clears it first; otherwise Esc, the backdrop or Close shut it and focus returns to Dashboard. Host scrolling is locked while open and the host's own inline styles are restored exactly.
 - **Header** (min-height 56px, Hairline below): "Dashboard" 16px/700 with the domain muted, site totals "N pages · N comments · N views" in 13px Meta Grey with 600 Ink numbers (tabular), then Settings (quiet) and a 36px Close icon button.
-- **Pages pane** (320px, its own scroll, Hairline at its end edge): a search field (debounced 250ms), "All comments" with the site total, then pages by latest comment: path 14px/500 (ellipsis, full id in the title) with a "new" pill when the latest comment is newer than the last check, and "N comments · N views" in 12px Meta Grey. The selected row takes Row Selected and 600, with `aria-current`. "Load more pages" closes the list when there are more.
-- **Comments pane** (its own scroll): header with the page path (or "All comments") 15px/600, the count in Meta Grey ("N matches" while searching), an "Open page" link (http/https only) and a comment search; then rows with author 13px/600, email (LTR), relative time, Reply tag and "new" pill, with the row actions pinned to the top end while the details wrap beside them; Delete is Meta Grey and turns red on hover, focus or press, so a full page of rows is not a column of red; body 14px/1.5 as text, capped at 70ch, clamped to 8 lines with Show more; on All comments the page path as a 12px link. Delete dims the row to 0.4 with Undo and a 2px Field Border line that drains over the 5 seconds (static under reduced motion), then deletes and shrinks the row to one line with no page link; pending deletions are sent when the dialog closes. Counts in the row, pane header and totals update in place. 50 per request with "Load more comments". A search with no results on one page offers "Search all comments for …". Page rows show views only when there are some; the selected row adds Pill Blue text to its tint.
+- **Pages pane** (320px, its own scroll, Pane Surface fill, Hairline at its end edge): a search field (debounced 250ms), "All comments" (message icon) with the site total, a Hairline, then pages by latest comment, each with a page icon in a 16px column: rows are 6px-rounded, inset 8px; path 13px/500 (ellipsis, full id in the title) with a "new" pill when the latest comment is newer than the last check, and "N comments · N views" in 12px Meta Grey. The selected row takes Row Selected and 600, with `aria-current`. "Load more pages" closes the list when there are more.
+- **Comments pane** (its own scroll): header with the page path (or "All comments") 15px/600, the count in Meta Grey ("N matches" while searching), an "Open page" link (http/https only) and a comment search; then rows with a 32px initial avatar in a gutter (Pane Surface fill, Hairline ring, muted 13px/600 initial), and beside it a byline of author 14px/600, relative time, a borderless row-tint "Reply" label and "new" pill, with the email (LTR) on its own muted line below; the row actions are pinned to the top end while the details wrap beside them, and the rule between rows starts at the text column, not under the avatar; Delete is Meta Grey and turns red on hover, focus or press, so a full page of rows is not a column of red; body 14px/1.5 as text, capped at 70ch, clamped to 8 lines with Show more; on All comments the page path as a 12px Meta Grey link with a page icon, turning Pill Blue on hover, so a page reference reads as metadata rather than content. Delete dims the row to 0.4 with Undo and a 2px Field Border line that drains over the 5 seconds (static under reduced motion), then deletes and shrinks the row to one line with no page link; pending deletions are sent when the dialog closes. Counts in the row, pane header and totals update in place. 50 per request with "Load more comments". A search with no results on one page offers "Search all comments for …". Page rows show views only when there are some; the selected row adds Pill Blue text to its tint.
 - **States:** skeleton lines (10px, row tint, hairline inset) while loading; "No pages match" / "No comments yet" / "No comments match" in Meta Grey; errors in Error Text with Retry.
 - **Phones:** one pane at a time. The page list first; choosing a row shows a fresh comments pane (no leftover search) with "Pages" on its own row above the title, focus moving to the pane title and back to the row. The header and pane heads never shrink. Every control has a 44px touch area (text actions get an invisible overlay, clipped links extra padding), search fields use 16px text so iOS does not zoom, and the full page path wraps instead of truncating.
 - **Settings and connect:** Settings (RSS feed link, disconnect, delete account with code confirmation) replaces both panes with its own Back; the connect-site flow opens in the same dialog.

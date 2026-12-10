@@ -36,20 +36,47 @@ export const Comments = styled.ul`
   list-style: none;
 `;
 
+/* Avatar in a gutter, then the comment; the rule between rows starts at the text column */
 export const CommentItem = styled.li<{ $removed?: boolean }>`
   margin: 0;
-  padding: 12px 0;
+  padding: 14px 0 0;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-bottom: 1px solid ${props => props.theme.dividerColor};
-  &:last-child {
+  gap: 12px;
+  &:last-child > div {
     border-bottom: none;
   }
   [data-dim] {
     transition: opacity 0.2s ease-out;
     opacity: ${props => (props.$removed ? 0.4 : 1)};
   }
+`;
+
+export const CommentMain = styled.div`
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid ${props => props.theme.dividerColor};
+`;
+
+/** Initial of the author: marks where each comment starts */
+export const Avatar = styled.span`
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+  color: ${props => props.theme.textMuted};
+  background: ${props => props.theme.paneBackground};
+  box-shadow: inset 0 0 0 1px ${props => props.theme.dividerColor};
 `;
 
 /* Actions stay at the top end of every row; the details wrap beside them */
@@ -61,9 +88,16 @@ export const Meta = styled.div`
   color: ${props => props.theme.textMuted};
 `;
 
+/* Who and when on the first line, the email under it */
 export const MetaInfo = styled.span`
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+`;
+
+export const Byline = styled.span`
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -75,7 +109,7 @@ export const DangerOutline = styled(SecondaryButton)`
 `;
 
 export const Author = styled.span`
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   unicode-bidi: isolate;
   word-break: break-word;
@@ -88,12 +122,15 @@ export const Ltr = styled.span`
   word-break: break-all;
 `;
 
+/* A label, not a control: no border, so it is not mistaken for a button */
 export const Tag = styled.span`
   font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
   padding: 0 6px;
   border-radius: 4px;
   color: ${props => props.theme.textMuted};
-  border: 1px solid ${props => props.theme.dividerColor};
+  background: ${props => props.theme.rowHover};
 `;
 
 /** `$clamp`: long comments show their first lines until expanded */
@@ -119,13 +156,18 @@ export const CommentBody = styled.div<{ $clamp?: number }>`
     `}
 `;
 
+/* The page a comment belongs to (All comments): metadata, marked with a page icon */
 export const CommentFoot = styled.div`
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 6px;
+  min-width: 0;
   font-size: 12px;
   color: ${props => props.theme.textMuted};
+  > .anticon {
+    flex: 0 0 auto;
+    font-size: 12px;
+  }
 `;
 
 export const PageLink = styled.a`
@@ -155,6 +197,14 @@ export const PageLink = styled.a`
     outline: 2px solid ${props => props.theme.focusRing};
     outline-offset: 2px;
     border-radius: 2px;
+  }
+`;
+
+/** Muted page reference under a comment; turns link blue on hover */
+export const FootLink = styled(PageLink)`
+  color: ${props => props.theme.textMuted};
+  &:hover {
+    color: ${props => props.theme.pillColor};
   }
 `;
 
