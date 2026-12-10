@@ -13,6 +13,10 @@ const getBaseURL = (): string => {
   return baseURL;
 };
 
+/** Absolute URL of an API endpoint, for plain links (not fetch calls). */
+export const apiUrl = (endpoint: string): string =>
+  new URL(`${baseURL.replace(/\/+$/, '')}${endpoint}`, window.location.href).href;
+
 interface RequestConfig {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   body?: any;

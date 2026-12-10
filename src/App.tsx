@@ -2,20 +2,20 @@ import React, { useEffect, useMemo, useState } from 'react';
 import LanguageProvider from 'providers/Language';
 import ThemeProvider from 'providers/Theme';
 import NotificationDisplay from './components/NotificationDisplay';
-import { FadeIn } from 'components/FadeIn/style';
+import { FadeIn, Frame } from 'components/FadeIn/style';
 
 import Editor from 'components/Editor';
 import Comments from 'components/Comments';
 import Footer from 'components/Footer';
 import ReactionsComponent from './components/Reactions';
-import Visitors from './components/Visitors';
-import UserProfile from './components/UserProfile';
+import TopBar from './components/TopBar';
+import OwnerPanelHost from './components/OwnerPanelHost';
 
 import { parseEmotions } from './utils/emotions';
 import { getPageId, onPageChange } from './utils/urlChange';
 import { useMutableAttribute } from './hooks/useMutableAttribute';
 import { useTokenSync } from './hooks/useTokenSync';
-import { useAppDispatch } from './store/hooks';
+import { useAppDispatch, useAppSelector } from './store/hooks';
 import { replay } from './store/slices/commentsSlice';
 
 const App = ({ commentsElement }: { commentsElement: HTMLElement }) => {
@@ -27,6 +27,7 @@ const App = ({ commentsElement }: { commentsElement: HTMLElement }) => {
   const visitors = useMutableAttribute(commentsElement, 'data-visitors');
   useTokenSync(); // Sync token to cookie when it changes
 
+  const ownerPanelOpen = useAppSelector(state => state.auth.ownerPanelOpen);
   const emotions = useMemo(() => parseEmotions(emotionsAttr), [emotionsAttr]);
 
   // SPA navigation: when the page (hostname + pathname) changes, remount the
@@ -46,17 +47,19 @@ const App = ({ commentsElement }: { commentsElement: HTMLElement }) => {
       <LanguageProvider language={language}>
         <FadeIn>
           <NotificationDisplay />
-          <React.Fragment key={`${pageId}:top`}>
-            {emotions.length > 0 && <ReactionsComponent emotions={emotions} />}
-            {visitors === 'true' && <Visitors />}
-          </React.Fragment>
-          {/* Session UI is not page-specific: keep it mounted across SPA navigation */}
-          <UserProfile />
-          <React.Fragment key={`${pageId}:main`}>
-            <Editor />
-            <Comments gravatar={gravatar} />
-          </React.Fragment>
-          <Footer />
+          <Frame>
+            <React.Fragment key={`${pageId}:top`}>
+              {emotions.length > 0 && <ReactionsComponent emotions={emotions} />}
+            </React.Fragment>
+            <TopBar gravatar={gravatar} showViews={visitors === 'true'} pageId={pageId} />
+            <React.Fragment key={`${pageId}:main`}>
+              <Editor gravatar={gravatar} />
+              <Comments gravatar={gravatar} />
+            </React.Fragment>
+            {/* The owner dashboard: a dialog portalled over the page */}
+            {ownerPanelOpen && <OwnerPanelHost />}
+            <Footer />
+          </Frame>
         </FadeIn>
       </LanguageProvider>
     </ThemeProvider>

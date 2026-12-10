@@ -3,6 +3,7 @@ import { clearToken, decodeToken, getToken, isScopedToken, TokenPayload } from '
 import { saveToken } from '../../utils/tokenManager';
 import { isApiError } from '../../utils/apiClient';
 import { AuthUser, getMe, getOwnerSite } from '../../utils/authApi';
+import { CACHE_KEYS, cacheGet, cacheSet } from '../../utils/storage';
 import { setToken } from './requestsSlice';
 import { getComments, SortOrder } from './commentsSlice';
 
@@ -26,6 +27,11 @@ export interface AuthState {
   ownerPanelOpen: boolean;
   /** A guest posted a comment in this session: show the "sign in to verify" hint */
   guestPosted: boolean;
+  /** Guest identity shared by the account bar and every editor (cached in localStorage) */
+  guestName: string;
+  guestEmail: string;
+  /** Bumped by every "Sign in" request so the composer can focus its email field again */
+  signInRequest: number;
 }
 
 const userFromPayload = (payload: TokenPayload | null): AuthUser | null =>
@@ -49,7 +55,10 @@ const guestState = (): AuthState => ({
   signInOpen: false,
   signInNotice: null,
   ownerPanelOpen: false,
-  guestPosted: false
+  guestPosted: false,
+  guestName: cacheGet(CACHE_KEYS.NAME),
+  guestEmail: cacheGet(CACHE_KEYS.EMAIL),
+  signInRequest: 0
 });
 
 /** State for a token (signed in, user details still to be confirmed by /users/me). */
@@ -145,9 +154,14 @@ const authSlice = createSlice({
       };
     },
     loggedOut: () => guestState(),
+    guestChanged: (state, action: PayloadAction<{ name?: string; email?: string }>) => {
+      if (action.payload.name !== undefined) state.guestName = action.payload.name;
+      if (action.payload.email !== undefined) state.guestEmail = action.payload.email;
+    },
     openSignIn: (state, action: PayloadAction<string | undefined>) => {
       state.signInOpen = true;
       state.signInNotice = action.payload || null;
+      state.signInRequest += 1;
     },
     closeSignIn: state => {
       state.signInOpen = false;
@@ -158,6 +172,7 @@ const authSlice = createSlice({
       state.ownerPanelOpen = false;
       state.signInOpen = true;
       state.signInNotice = action.payload;
+      state.signInRequest += 1;
     },
     openOwnerPanel: state => {
       state.ownerPanelOpen = true;
@@ -214,7 +229,16 @@ const authSlice = createSlice({
   }
 });
 
+/** Updates the shared guest identity and caches it for the next visit. */
+export const editGuest =
+  (patch: { name?: string; email?: string }) => (dispatch: (action: unknown) => unknown) => {
+    if (patch.name !== undefined) cacheSet(CACHE_KEYS.NAME, patch.name);
+    if (patch.email !== undefined) cacheSet(CACHE_KEYS.EMAIL, patch.email);
+    dispatch(guestChanged(patch));
+  };
+
 export const {
+  guestChanged,
   signedIn,
   loggedOut,
   openSignIn,

@@ -10,8 +10,6 @@
   "LOADING": "جاري التحميل...",
   "REPLY": "رد",
   "DELETE": "حذف",
-  "VISITORS": "مشاهدات",
-  "VISITOR": "مشاهدة",
   "LOAD_MORE": "تحميل المزيد",
   "SHOW_REPLIES": "عرض {{count}} ردود",
   "SHOW_REPLY": "عرض رد واحد",
@@ -48,7 +46,14 @@
   "ERR_GENERIC": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
   "GUEST_HINT": "سجّل الدخول لتوثيق تعليقاتك",
   "DASHBOARD": "لوحة التحكم",
-  "OWN_THIS_SITE": "هل تملك هذا الموقع؟",
-  "CONNECT_IT": "اربطه",
-  "PANEL_LOAD_FAILED": "تعذّر تحميل لوحة التحكم."
+  "PANEL_LOAD_FAILED": "تعذّر تحميل لوحة التحكم.",
+  "IDENTITY_REQUIRED": "أدخل اسمك وبريدك الإلكتروني للنشر.",
+  "SORT": "الترتيب:",
+  "NO_COMMENTS_YET": "لا توجد تعليقات بعد",
+  "VIEWS_LOWER": "مشاهدة",
+  "VIEW_LOWER": "مشاهدة",
+  "CONNECT_SITE": "ربط هذا الموقع",
+  "REACTIONS": "التفاعلات",
+  "OR_SIGN_IN": "أو سجّل الدخول",
+  "VERIFIED": "موثّق"
 }

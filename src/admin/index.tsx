@@ -1,59 +1,49 @@
 import './i18n';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CloseOutlined from '@ant-design/icons/CloseOutlined';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { logout, setOwner, setSiteStatus } from '../store/slices/authSlice';
-import { ErrorText, LinkButton, Spinner } from '../components/ui/style';
-import Dialog from './Dialog';
-import CommentsTab from './CommentsTab';
-import PagesTab from './PagesTab';
-import SettingsTab from './SettingsTab';
+import { focusById, OWNER_TITLE_ID } from '../components/OwnerPanelHost';
+import { ErrorText, LinkButton } from '../components/ui/style';
+import Dashboard, { SiteTotals } from './Dashboard';
+import Settings, { BACK_BUTTON_ID } from './Settings';
 import ConnectSite from './ConnectSite';
-import { getOwnerSite, OwnerSiteResponse, superAdminUrl } from './api';
+import { getOwnerSite, OwnerSiteResponse } from './api';
+import { readSeen, writeSeen } from './model';
 import { useMounted, useOwnerRequest } from './useOwnerRequest';
+import { Status, SkeletonBar } from './style';
 import {
-  Header,
-  HeaderText,
+  Head,
+  TitleBlock,
   Title,
   Domain,
-  HeaderLink,
+  Totals,
+  HeadActions,
+  HeadButton,
   CloseButton,
-  TabList,
-  Tab,
-  Body,
-  Center
-} from './style';
+  Single
+} from './popup.style';
 
-type TabKey = 'comments' | 'pages' | 'settings';
-const TABS: TabKey[] = ['comments', 'pages', 'settings'];
-const TAB_LABELS: Record<TabKey, string> = {
-  comments: 'TAB_COMMENTS',
-  pages: 'TAB_PAGES',
-  settings: 'TAB_SETTINGS'
-};
-
-const TITLE_ID = 'zoomment-owner-title';
-const tabId = (key: TabKey) => `zoomment-owner-tab-${key}`;
-const panelId = (key: TabKey) => `zoomment-owner-tabpanel-${key}`;
+export const SETTINGS_BUTTON_ID = 'zoomment-owner-settings';
 
 type Props = { onClose: () => void };
 
 /**
- * Owner panel for the current site (lazy chunk). Connected: Comments / Pages / Settings.
- * Not connected: meta-tag connect flow.
+ * The dashboard inside the dialog (lazy chunk). Connected: pages and comments side by
+ * side, with settings in their place. Not connected: the meta-tag connect flow.
  */
 export default function OwnerPanel({ onClose }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const user = useAppSelector(state => state.auth.user);
   const request = useOwnerRequest();
   const mounted = useMounted();
   const [site, setSite] = useState<OwnerSiteResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabKey>('comments');
-  // Tabs stay mounted once opened so switching back keeps their state
-  const [visited, setVisited] = useState<TabKey[]>(['comments']);
+  const [view, setView] = useState<'pages' | 'settings'>('pages');
+  const [totals, setTotals] = useState<SiteTotals | null>(null);
+  const openedAt = useRef(Date.now());
 
   const loadSite = useCallback(async () => {
     setError(null);
@@ -73,36 +63,26 @@ export default function OwnerPanel({ onClose }: Props) {
     loadSite();
   }, [loadSite]);
 
-  const selectTab = (key: TabKey) => {
-    setTab(key);
-    setVisited(list => (list.includes(key) ? list : [...list, key]));
-  };
+  const connected = !!site?.connected;
+  const connectedDomain = site?.connected ? site.site.domain : '';
+  const domain = site ? (site.connected ? site.site.domain : site.domain) : window.location.hostname;
 
-  const onTabKeyDown = (e: React.KeyboardEvent) => {
-    const rtl = i18n.dir() === 'rtl';
-    const step =
-      e.key === (rtl ? 'ArrowLeft' : 'ArrowRight') ? 1 : e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -1 : 0;
-    let next: TabKey | null = null;
-    if (step) next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length];
-    if (e.key === 'Home') next = TABS[0];
-    if (e.key === 'End') next = TABS[TABS.length - 1];
-    if (!next) return;
-    e.preventDefault();
-    selectTab(next);
-    const button = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`#${tabId(next)}`);
-    button?.focus();
-  };
+  // "New" markers compare against the last close; the new check time is saved on close
+  const seenAt = useMemo(() => (connectedDomain ? readSeen(connectedDomain) : null), [connectedDomain]);
+  useEffect(() => {
+    if (!connectedDomain) return;
+    return () => writeSeen(connectedDomain, openedAt.current);
+  }, [connectedDomain]);
 
-  const domain = site
-    ? site.connected
-      ? site.site.domain
-      : site.domain
-    : window.location.hostname;
+  const showView = (next: 'pages' | 'settings') => {
+    setView(next);
+    focusById(next === 'settings' ? BACK_BUTTON_ID : SETTINGS_BUTTON_ID);
+  };
 
   const onDisconnected = () => {
     dispatch(setSiteStatus({ connected: false, ownedByOther: false }));
-    setTab('comments');
-    setVisited(['comments']);
+    setView('pages');
+    setTotals(null);
     loadSite();
   };
 
@@ -111,95 +91,97 @@ export default function OwnerPanel({ onClose }: Props) {
     dispatch(logout());
   };
 
-  let content: React.ReactNode;
-  if (error) {
-    content = (
-      <Center style={{ flexDirection: 'column' }}>
-        <ErrorText role="alert">{error}</ErrorText>
-        <LinkButton type="button" onClick={loadSite}>
-          {t('RETRY')}
-        </LinkButton>
-      </Center>
-    );
-  } else if (!site) {
-    content = (
-      <Center>
-        <Spinner aria-hidden /> {t('LOADING')}
-      </Center>
-    );
-  } else if (!site.connected) {
-    content = (
-      <ConnectSite
-        domain={site.domain}
-        metaTag={site.metaTag}
-        ownedByOther={!!site.ownedByOther}
-        onConnected={data => {
-          setSite(data);
-          dispatch(setOwner(true));
-          setVisited(['comments']);
-          setTab('comments');
-        }}
-      />
-    );
-  } else {
-    content = TABS.map(key => (
-      <div
-        key={key}
-        id={panelId(key)}
-        role="tabpanel"
-        aria-labelledby={tabId(key)}
-        hidden={key !== tab}
-      >
-        {visited.includes(key) && key === 'comments' && <CommentsTab />}
-        {visited.includes(key) && key === 'pages' && <PagesTab />}
-        {visited.includes(key) && key === 'settings' && (
-          <SettingsTab
-            domain={domain}
-            email={user?.email}
-            onDisconnected={onDisconnected}
-            onAccountDeleted={onAccountDeleted}
-          />
-        )}
-      </div>
-    ));
-  }
+  const plural = (n: number, one: string, many: string) => (
+    <>
+      <b>{n}</b> {n === 1 ? t(one) : t(many)}
+    </>
+  );
 
-  return (
-    <Dialog labelledBy={TITLE_ID} onClose={onClose}>
-      <Header>
-        <HeaderText>
-          <Title id={TITLE_ID}>{t('ADMIN_TITLE')}</Title>
-          <Domain title={domain}>{domain}</Domain>
-        </HeaderText>
-        {user?.role === 2 && (
-          <HeaderLink href={superAdminUrl()} target="_blank" rel="noopener noreferrer">
-            {t('OPEN_ADMIN')}
-          </HeaderLink>
+  const header = (
+    <Head>
+      <TitleBlock>
+        <Title id={OWNER_TITLE_ID}>{site && !connected ? t('CONNECT_TITLE') : t('DASHBOARD')}</Title>
+        <Domain>{domain}</Domain>
+      </TitleBlock>
+      {connected && totals && (
+        <Totals>
+          {plural(totals.pages, 'PAGE_LOWER', 'PAGES_LOWER')} · {plural(totals.comments, 'COMMENT_LOWER', 'COMMENTS_LOWER')} ·{' '}
+          {plural(totals.views, 'VIEW_LOWER', 'VIEWS_LOWER')}
+        </Totals>
+      )}
+      <HeadActions>
+        {connected && view === 'pages' && (
+          <HeadButton id={SETTINGS_BUTTON_ID} type="button" onClick={() => showView('settings')}>
+            {t('SETTINGS')}
+          </HeadButton>
         )}
         <CloseButton type="button" onClick={onClose} aria-label={t('CLOSE')} title={t('CLOSE')}>
           <CloseOutlined aria-hidden />
         </CloseButton>
-      </Header>
-      {site?.connected && (
-        <TabList role="tablist" aria-label={t('ADMIN_TITLE')} onKeyDown={onTabKeyDown}>
-          {TABS.map(key => (
-            <Tab
-              key={key}
-              id={tabId(key)}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              aria-controls={panelId(key)}
-              tabIndex={tab === key ? 0 : -1}
-              $active={tab === key}
-              onClick={() => selectTab(key)}
-            >
-              {t(TAB_LABELS[key])}
-            </Tab>
-          ))}
-        </TabList>
-      )}
-      <Body>{content}</Body>
-    </Dialog>
+      </HeadActions>
+    </Head>
+  );
+
+  let body: React.ReactNode;
+  if (error) {
+    body = (
+      <Single>
+        <Status>
+          <ErrorText role="alert">{error}</ErrorText>
+          <LinkButton type="button" onClick={loadSite}>
+            {t('RETRY')}
+          </LinkButton>
+        </Status>
+      </Single>
+    );
+  } else if (!site) {
+    body = (
+      <Single aria-busy="true">
+        <Status aria-hidden>
+          <SkeletonBar $w="60%" />
+          <SkeletonBar $w="40%" />
+        </Status>
+      </Single>
+    );
+  } else if (!site.connected) {
+    body = (
+      <Single>
+        <ConnectSite
+          domain={site.domain}
+          metaTag={site.metaTag}
+          ownedByOther={!!site.ownedByOther}
+          onConnected={data => {
+            setSite(data);
+            dispatch(setOwner(true));
+            setView('pages');
+          }}
+        />
+      </Single>
+    );
+  } else {
+    body = (
+      <>
+        {/* Stays mounted under settings so both panes keep their state */}
+        <Dashboard domain={domain} seenAt={seenAt} onTotals={setTotals} hidden={view !== 'pages'} />
+        {view === 'settings' && (
+          <Single>
+            <Settings
+              domain={domain}
+              email={user?.email}
+              onBack={() => showView('pages')}
+              onDisconnected={onDisconnected}
+              onAccountDeleted={onAccountDeleted}
+            />
+          </Single>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {header}
+      {body}
+    </>
   );
 }

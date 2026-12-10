@@ -5,7 +5,7 @@ import { DangerButton, SecondaryButton, LinkButton, ErrorText, Muted, Row } from
 import { initialSignInState, isCompleteCode, resendSecondsLeft, signInReducer } from '../utils/signIn';
 import { requestConfirmCode } from './api';
 import { useMounted, useOwnerRequest } from './useOwnerRequest';
-import { ConfirmBox } from './style';
+import { ConfirmBox, DangerOutline } from './style';
 
 type Props = {
   /** Button that starts the flow */
@@ -15,13 +15,15 @@ type Props = {
   email?: string;
   perform: (code: string) => Promise<unknown>;
   onDone: () => void;
+  /** Irreversible action: the starting button reads as dangerous */
+  danger?: boolean;
 };
 
 /**
  * Dangerous action guarded by an emailed code:
  * action button -> code sent -> enter code -> confirm.
  */
-export default function ConfirmWithCode({ actionLabel, confirmLabel, email, perform, onDone }: Props) {
+export default function ConfirmWithCode({ actionLabel, confirmLabel, email, perform, onDone, danger }: Props) {
   const { t } = useTranslation();
   const request = useOwnerRequest();
   const mounted = useMounted();
@@ -71,14 +73,15 @@ export default function ConfirmWithCode({ actionLabel, confirmLabel, email, perf
   };
 
   const busy = state.sending || state.verifying;
+  const StartButton = danger ? DangerOutline : SecondaryButton;
 
   if (state.step === 'email') {
     return (
       <>
         <Row>
-          <SecondaryButton type="button" onClick={sendCode} disabled={busy}>
+          <StartButton type="button" onClick={sendCode} disabled={busy}>
             {state.sending ? t('SENDING') : actionLabel}
-          </SecondaryButton>
+          </StartButton>
         </Row>
         {state.error && <ErrorText role="alert">{state.error}</ErrorText>}
       </>

@@ -8,9 +8,7 @@ import {
   deleteAccount,
   getOwnerSite,
   requestConfirmCode,
-  sortPages,
-  rssUrl,
-  superAdminUrl
+  rssUrl
 } from '../src/admin/api';
 import { requestLoginCode, verifyLoginCode, getMe } from '../src/utils/authApi';
 import { ApiError, isReauthError } from '../src/utils/apiClient';
@@ -49,20 +47,46 @@ afterEach(() => {
 });
 
 describe('owner API client', () => {
-  it('lists comments with pagination, sends the token and decodes escaped text', async () => {
+  it('lists comments with page, search and paging; sends the token and decodes escaped text', async () => {
     respond = () =>
       jsonResponse({
         comments: [{ _id: '1', author: 'Tom &amp; Jerry', body: '&lt;b&gt;hi&lt;/b&gt;', email: 'e@x.io', pageUrl: 'https://x.io/a', pageId: 'x.io/a', createdAt: '2026-01-01' }],
         total: 41,
-        limit: 20,
-        skip: 20,
+        limit: 50,
+        skip: 50,
         hasMore: true
       });
-    const page = await listOwnerComments(20);
-    expect(calls[0]).toMatchObject({ url: '/owner/comments?skip=20&limit=20', method: 'GET' });
+    const page = await listOwnerComments({ pageId: 'x.io/a b', q: ' tom & ', skip: 50 });
+    expect(calls[0]).toMatchObject({ url: '/owner/comments?pageId=x.io%2Fa%20b&q=tom%20%26&skip=50&limit=50', method: 'GET' });
     expect(calls[0].headers.token).toMatch(/^ey/);
     expect(page.comments[0]).toMatchObject({ author: 'Tom & Jerry', body: '<b>hi</b>' });
     expect(page).toMatchObject({ total: 41, hasMore: true });
+    await listOwnerComments();
+    expect(calls[1].url).toBe('/owner/comments?skip=0&limit=50');
+  });
+
+  it('lists pages with search and paging, and keeps only well-formed rows', async () => {
+    respond = () =>
+      jsonResponse({
+        domain: 'x.io',
+        pages: [
+          { pageId: 'x.io/a', views: 4, comments: 2, lastCommentAt: '2026-01-02T00:00:00Z' },
+          { pageId: 'x.io/b', views: 'x', comments: null, lastCommentAt: null },
+          { bad: true }
+        ],
+        totals: { pages: 9, comments: 30, views: 120 },
+        total: 2,
+        limit: 50,
+        skip: 0,
+        hasMore: false
+      });
+    const list = await listOwnerPages({ q: 'blog', skip: 50 });
+    expect(calls[0].url).toBe('/owner/pages?q=blog&skip=50&limit=50');
+    expect(list.pages).toEqual([
+      { pageId: 'x.io/a', views: 4, comments: 2, lastCommentAt: '2026-01-02T00:00:00Z' },
+      { pageId: 'x.io/b', views: 0, comments: 0, lastCommentAt: null }
+    ]);
+    expect(list).toMatchObject({ domain: 'x.io', totals: { pages: 9, comments: 30, views: 120 }, total: 2, hasMore: false });
   });
 
   it('deletes a comment by id (encoded) without a body', async () => {
@@ -94,13 +118,6 @@ describe('owner API client', () => {
     expect(res.connected).toBe(true);
   });
 
-  it('sorts pages by views', async () => {
-    respond = () => jsonResponse({ domain: 'x', pages: [{ pageId: 'x/a', count: 1 }, { pageId: 'x/b', count: 5 }, { pageId: 'x/c', count: 1 }, { bad: true }] });
-    const { pages } = await listOwnerPages();
-    expect(pages.map(p => p.pageId)).toEqual(['x/b', 'x/a', 'x/c']);
-    expect(sortPages(null)).toEqual([]);
-  });
-
   it('maps legacy-token 403 to a re-auth ApiError without a global notification', async () => {
     respond = () => jsonResponse({ message: 'Please sign in again' }, 403);
     const error = await getOwnerSite().catch(e => e);
@@ -126,9 +143,9 @@ describe('owner API client', () => {
     expect(error.status).toBe(0);
   });
 
-  it('links use the dashboard base URL', () => {
-    expect(rssUrl('example.com')).toBe('https://zoomment.com/rss/example.com');
-    expect(superAdminUrl()).toBe('https://zoomment.com/dashboard/admin');
+  it('the RSS link points at the API feed', () => {
+    expect(rssUrl('example.com')).toMatch(/\/rss\/example\.com$/);
+    expect(() => new URL(rssUrl('example.com'))).not.toThrow();
   });
 });
 

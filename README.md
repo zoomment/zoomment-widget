@@ -79,7 +79,7 @@ The widget communicates with the Zoomment API. Set the `REACT_APP_API_URL` envir
 API_URL=https://api.zoomment.com
 ```
 
-`REACT_APP_DASHBOARD_URL` (optional, default `https://zoomment.com`) is the website used for RSS feed and admin links in the site owner panel.
+The RSS feed link in the site owner panel points at the API (`<REACT_APP_API_URL>/rss/<domain>`).
 
 ## Deployment
 

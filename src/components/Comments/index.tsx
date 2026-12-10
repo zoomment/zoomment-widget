@@ -3,34 +3,21 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
   getComments,
   getMoreComments,
-  getReplies,
-  SortOrder
+  getReplies
 } from '../../store/slices/commentsSlice';
 import { getVotes } from '../../store/slices/votesSlice';
 import { useTranslation } from 'react-i18next';
 import Editor from '../Editor';
 import Comment from '../Comment';
 
-import {
-  List,
-  Title,
-  Container,
-  NoResult,
-  Nested,
-  LoadMore,
-  ShowReplies,
-  Header,
-  SortContainer,
-  SortButton
-} from './style';
-
+import { List, Container, NoResult, Nested, LoadMore, ShowReplies } from './style';
 type Props = {
   gravatar?: string | null;
 };
 
 export default function Comments(props: Props) {
   const dispatch = useAppDispatch();
-  const { loading, loadingMore, comments, replayTo, hasMore, skip, total, sort } =
+  const { loading, loadingMore, comments, replayTo, hasMore, skip, sort } =
     useAppSelector(state => state.comments);
   const { t } = useTranslation();
   const parentId = replayTo?.parentId || replayTo?._id;
@@ -38,7 +25,7 @@ export default function Comments(props: Props) {
   // Track which comment IDs we've already fetched votes for
   const fetchedVoteIds = useRef<Set<string>>(new Set());
 
-  // Only fetch on initial mount, not on sort changes (handleSortChange handles that)
+  // Only fetch on initial mount; the top bar's Sort reloads the list
   const initialFetchDone = useRef(false);
   useEffect(() => {
     if (!initialFetchDone.current) {
@@ -47,13 +34,10 @@ export default function Comments(props: Props) {
     }
   }, [dispatch, sort]);
 
-  const handleSortChange = (newSort: SortOrder) => {
-    if (newSort !== sort) {
-      // Clear fetched vote IDs when sort changes since we're getting fresh data
-      fetchedVoteIds.current.clear();
-      dispatch(getComments(newSort));
-    }
-  };
+  // A new sort order brings a fresh list: fetch its votes again
+  useEffect(() => {
+    fetchedVoteIds.current.clear();
+  }, [sort]);
 
   // Fetch votes when comments are loaded
   useEffect(() => {
@@ -101,69 +85,39 @@ export default function Comments(props: Props) {
 
   return (
     <Container>
-      <Header>
-        <Title>
-          {total} {total > 1 ? t('COMMENTS') : t('COMMENT')}
-        </Title>
-      </Header>
-      <SortContainer>
-        <SortButton $active={sort === 'desc'} onClick={() => handleSortChange('desc')}>
-          {t('NEWEST')}
-        </SortButton>
-        <SortButton $active={sort === 'asc'} onClick={() => handleSortChange('asc')}>
-          {t('OLDEST')}
-        </SortButton>
-      </SortContainer>
-      {loading ? (
-        <NoResult>{t('LOADING')}</NoResult>
-      ) : (
-        <List>
-          {commentsArray.map(comment => (
-            <Comment key={comment._id} comment={comment} gravatar={props.gravatar}>
-              {/* Show replies button when replies exist but haven't been loaded */}
-              {!comment.repliesLoaded &&
-                !!comment.repliesCount &&
-                comment.repliesCount > 0 && (
+      <List>
+        {commentsArray.map(comment => (
+          <Comment key={comment._id} comment={comment} gravatar={props.gravatar}>
+            {/* Show replies button when replies exist but haven't been loaded */}
+            {!comment.repliesLoaded && !!comment.repliesCount && comment.repliesCount > 0 && (
+              <ShowReplies onClick={() => handleShowReplies(comment._id)} disabled={comment.loadingReplies}>
+                {comment.loadingReplies
+                  ? t('LOADING')
+                  : comment.repliesCount === 1
+                    ? t('SHOW_REPLY')
+                    : t('SHOW_REPLIES', { count: comment.repliesCount })}
+              </ShowReplies>
+            )}
+            {comment.replies && comment.replies.length > 0 && (
+              <Nested>
+                {comment.replies.map(reply => (
+                  <Comment key={reply._id} comment={reply} gravatar={props.gravatar} small />
+                ))}
+                {comment.repliesHasMore && (
                   <ShowReplies
-                    onClick={() => handleShowReplies(comment._id)}
+                    onClick={() => handleShowReplies(comment._id, comment.repliesSkip || 0)}
                     disabled={comment.loadingReplies}
                   >
-                    {comment.loadingReplies
-                      ? t('LOADING')
-                      : comment.repliesCount === 1
-                      ? t('SHOW_REPLY')
-                      : t('SHOW_REPLIES', { count: comment.repliesCount })}
+                    {comment.loadingReplies ? t('LOADING') : t('LOAD_MORE_REPLIES')}
                   </ShowReplies>
                 )}
-              {/* Display loaded replies */}
-              {comment.replies && comment.replies.length > 0 && (
-                <Nested>
-                  {comment.replies.map(reply => (
-                    <Comment key={reply._id} comment={reply} gravatar={props.gravatar} />
-                  ))}
-                  {/* Load more replies button */}
-                  {comment.repliesHasMore && (
-                    <ShowReplies
-                      onClick={() =>
-                        handleShowReplies(comment._id, comment.repliesSkip || 0)
-                      }
-                      disabled={comment.loadingReplies}
-                    >
-                      {comment.loadingReplies ? t('LOADING') : t('LOAD_MORE_REPLIES')}
-                    </ShowReplies>
-                  )}
-                </Nested>
-              )}
-              {parentId === comment._id && (
-                <Nested>
-                  <Editor replyTo={replayTo} />
-                </Nested>
-              )}
-            </Comment>
-          ))}
-        </List>
-      )}
-      {!loading && hasMore && (
+              </Nested>
+            )}
+            {parentId === comment._id && <Editor replyTo={replayTo} gravatar={props.gravatar} />}
+          </Comment>
+        ))}
+      </List>
+      {hasMore && (
         <LoadMore onClick={handleLoadMore} disabled={loadingMore}>
           {loadingMore ? t('LOADING') : t('LOAD_MORE')}
         </LoadMore>

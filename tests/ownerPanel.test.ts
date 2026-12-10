@@ -8,8 +8,8 @@ describe('owner panel chunk', () => {
     const { loadOwnerPanel } = await import('../src/components/OwnerPanelHost');
     const mod = await loadOwnerPanel();
     expect(typeof mod.default).toBe('function');
-    expect(i18n.getResource('en', 'translation', 'ADMIN_TITLE')).toBe('Site dashboard');
-    expect(i18n.getResource('ru', 'translation', 'TAB_PAGES')).toBe('Страницы');
+    expect(i18n.getResource('en', 'translation', 'ALL_COMMENTS')).toBe('All comments');
+    expect(i18n.getResource('ru', 'translation', 'PAGES_LIST')).toBe('Страницы');
   });
 
   it('admin locale files have the same keys in every language', async () => {

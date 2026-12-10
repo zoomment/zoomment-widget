@@ -14,6 +14,9 @@ export type RequestResult<T> = { ok: true; data: T } | { ok: false; error: strin
 export const useOwnerRequest = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  // Stable across language changes so loaders keyed on it don't refetch and reset the panel
+  const tRef = useRef(t);
+  tRef.current = t;
 
   return useCallback(
     async <T>(call: () => Promise<T>): Promise<RequestResult<T>> => {
@@ -23,10 +26,11 @@ export const useOwnerRequest = () => {
         const message = error instanceof Error && error.message ? error.message : '';
         if (isReauthError(error)) dispatch(requireReauth(message));
         const key = errorKey(message);
-        return { ok: false, error: key ? t(key) : message || t('ERR_GENERIC') };
+        const translate = tRef.current;
+        return { ok: false, error: key ? translate(key) : message || translate('ERR_GENERIC') };
       }
     },
-    [dispatch, t]
+    [dispatch]
   );
 };
 

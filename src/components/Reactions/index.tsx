@@ -1,17 +1,18 @@
 import React, { useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { getReactions, react } from '../../store/slices/reactionsSlice';
-
-import { ContentBubbleContainer, ContentBubble, ContentBubbleCount } from './style';
+import { Row, Chip, Count } from './style';
 
 type Props = {
   emotions: string[];
 };
 
+/** Every configured emotion as a chip; a count shows once someone has reacted with it. */
 function ReactionsComponent({ emotions }: Props) {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const { reactions } = useAppSelector((state) => state.reactions);
-
+  const { reactions, reacting } = useAppSelector(state => state.reactions);
   const { aggregation, userReaction } = reactions || {};
 
   const onReact = useCallback(
@@ -25,23 +26,32 @@ function ReactionsComponent({ emotions }: Props) {
     dispatch(getReactions());
   }, [dispatch]);
 
-  return (
-    <ContentBubbleContainer>
-      {emotions.map((emotion) => {
-        const count = aggregation?.find((data) => data._id === emotion)?.count;
+  const countOf = (emotion: string) => aggregation?.find(data => data._id === emotion)?.count || 0;
+  const selected = (emotion: string) => userReaction?.reaction === emotion;
 
+  return (
+    <Row role="group" aria-label={t('REACTIONS')} aria-busy={reacting || undefined}>
+      {emotions.map(emotion => {
+        const count = countOf(emotion);
         return (
-          <ContentBubble
+          <Chip
             key={emotion}
-            $selected={userReaction?.reaction === emotion}
-            onClick={() => onReact(emotion)}
+            type="button"
+            $selected={selected(emotion)}
+            aria-pressed={selected(emotion)}
+            aria-label={`${emotion} ${count}`}
+            onClick={() => {
+              if (!reacting) onReact(emotion);
+            }}
           >
-            <span>{emotion}</span>
-            {count && <ContentBubbleCount>{count}</ContentBubbleCount>}
-          </ContentBubble>
+            <span aria-hidden>{emotion}</span>
+            <Count aria-hidden $zero={count === 0}>
+              {count}
+            </Count>
+          </Chip>
         );
       })}
-    </ContentBubbleContainer>
+    </Row>
   );
 }
 

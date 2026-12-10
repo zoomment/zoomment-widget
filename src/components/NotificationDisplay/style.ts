@@ -2,7 +2,7 @@ import styled from 'styled-components';
 import CloseOutlined from '@ant-design/icons/CloseOutlined';
 
 const Message = styled.div`
-  color: #fff;
+  color: ${props => props.theme.buttonColor};
   font-size: 12px;
   font-weight: 500;
   line-height: 20px;
@@ -15,11 +15,11 @@ const Message = styled.div`
 `;
 
 export const ErrorMessage = styled(Message)`
-  background: ${props => props.theme.errorColor};
+  background: ${props => props.theme.dangerFill};
 `;
 
 export const SuccessMessage = styled(Message)`
-  background: ${props => props.theme.successColor};
+  background: ${props => props.theme.successFill};
 `;
 
 export const Close = styled(CloseOutlined)`

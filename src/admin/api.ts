@@ -1,6 +1,5 @@
-import { apiSilent } from '../utils/apiClient';
+import { apiSilent, apiUrl } from '../utils/apiClient';
 import { decodeEntities } from '../utils/entities';
-import { DASHBOARD_URL } from '../utils/config';
 import { OwnerSiteResponse } from '../utils/authApi';
 
 export { getOwnerSite, requestConfirmCode } from '../utils/authApi';
@@ -8,7 +7,8 @@ export type { OwnerSiteResponse } from '../utils/authApi';
 
 // Owner API: every route acts on the token's domain (the current site) only.
 
-export const OWNER_COMMENTS_LIMIT = 20;
+/** Page size of both dashboard lists (the server maximum) */
+export const OWNER_PAGE_SIZE = 50;
 
 export type OwnerComment = {
   _id: string;
@@ -30,7 +30,34 @@ export type OwnerCommentsPage = {
   hasMore: boolean;
 };
 
-export type PageViews = { pageId: string; count: number };
+export type OwnerPage = {
+  pageId: string;
+  views: number;
+  comments: number;
+  /** ISO time of the newest comment, null without comments */
+  lastCommentAt: string | null;
+};
+
+export type OwnerPagesList = {
+  domain: string;
+  pages: OwnerPage[];
+  /** The whole site, whatever the search */
+  totals: { pages: number; comments: number; views: number };
+  /** Pages matching the search */
+  total: number;
+  skip: number;
+  hasMore: boolean;
+};
+
+type ListOptions = { q?: string; skip?: number; limit?: number };
+
+const query = (params: Record<string, string | number | undefined>) =>
+  Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== '')
+    .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`)
+    .join('&');
+
+const count = (value: unknown) => Math.max(0, Number(value) || 0);
 
 /** Bodies/authors are stored HTML-escaped: decode for display as text (never as HTML). */
 export const normalizeOwnerComment = (comment: OwnerComment): OwnerComment => ({
@@ -39,20 +66,23 @@ export const normalizeOwnerComment = (comment: OwnerComment): OwnerComment => ({
   body: decodeEntities(comment.body)
 });
 
-export const listOwnerComments = async (
+/** Comments of the site (or of one page), newest first; `q` searches body, author and email. */
+export const listOwnerComments = async ({
+  pageId,
+  q,
   skip = 0,
-  limit = OWNER_COMMENTS_LIMIT
-): Promise<OwnerCommentsPage> => {
+  limit = OWNER_PAGE_SIZE
+}: ListOptions & { pageId?: string | null } = {}): Promise<OwnerCommentsPage> => {
   const data = await apiSilent<OwnerCommentsPage>(
     'GET',
-    `/owner/comments?skip=${Math.max(0, skip | 0)}&limit=${limit}`
+    `/owner/comments?${query({ pageId: pageId || undefined, q: q?.trim(), skip: Math.max(0, skip | 0), limit })}`
   );
   const comments = Array.isArray(data?.comments) ? data.comments.map(normalizeOwnerComment) : [];
   return {
     comments,
-    total: Number(data?.total) || 0,
-    limit: Number(data?.limit) || limit,
-    skip: Number(data?.skip) || 0,
+    total: count(data?.total),
+    limit: count(data?.limit) || limit,
+    skip: count(data?.skip),
     hasMore: !!data?.hasMore
   };
 };
@@ -60,19 +90,29 @@ export const listOwnerComments = async (
 export const deleteOwnerComment = (id: string) =>
   apiSilent<{ _id: string }>('DELETE', `/owner/comments/${encodeURIComponent(id)}`);
 
-/** Most viewed first. */
-export const sortPages = (pages: unknown): PageViews[] =>
-  (Array.isArray(pages) ? pages : [])
-    .filter(
-      (p): p is PageViews =>
-        !!p && typeof p.pageId === 'string' && typeof p.count === 'number'
-    )
-    .slice()
-    .sort((a, b) => b.count - a.count || a.pageId.localeCompare(b.pageId));
-
-export const listOwnerPages = async () => {
-  const data = await apiSilent<{ domain: string; pages: PageViews[] }>('GET', '/owner/pages');
-  return { domain: data?.domain || '', pages: sortPages(data?.pages) };
+/** Pages of the site, most recently commented first; `q` searches the path. */
+export const listOwnerPages = async ({ q, skip = 0, limit = OWNER_PAGE_SIZE }: ListOptions = {}): Promise<OwnerPagesList> => {
+  const data = await apiSilent<Partial<OwnerPagesList>>(
+    'GET',
+    `/owner/pages?${query({ q: q?.trim(), skip: Math.max(0, skip | 0), limit })}`
+  );
+  const pages = (Array.isArray(data?.pages) ? data.pages : [])
+    .filter((p): p is OwnerPage => !!p && typeof p.pageId === 'string')
+    .map(p => ({
+      pageId: p.pageId,
+      views: count(p.views),
+      comments: count(p.comments),
+      lastCommentAt: typeof p.lastCommentAt === 'string' ? p.lastCommentAt : null
+    }));
+  const totals = data?.totals;
+  return {
+    domain: data?.domain || '',
+    pages,
+    totals: { pages: count(totals?.pages), comments: count(totals?.comments), views: count(totals?.views) },
+    total: count(data?.total),
+    skip: count(data?.skip),
+    hasMore: !!data?.hasMore
+  };
 };
 
 /** Verifies the meta tag (on `url`, default https://<domain>/) and connects the site. */
@@ -87,6 +127,6 @@ export const disconnectSite = (code: string) =>
 export const deleteAccount = (code: string) =>
   apiSilent<{ _id: string }>('DELETE', '/users/me', { code });
 
-export const rssUrl = (domain: string) => `${DASHBOARD_URL}/rss/${encodeURIComponent(domain)}`;
+/** The site's comment feed, served by the API */
+export const rssUrl = (domain: string) => apiUrl(`/rss/${encodeURIComponent(domain)}`);
 
-export const superAdminUrl = () => `${DASHBOARD_URL}/dashboard/admin`;

@@ -10,8 +10,6 @@
   "LOADING": "Loading...",
   "REPLY": "Reply",
   "DELETE": "Delete",
-  "VISITORS": "Views",
-  "VISITOR": "View",
   "LOAD_MORE": "Load more",
   "SHOW_REPLIES": "Show {{count}} replies",
   "SHOW_REPLY": "Show 1 reply",
@@ -48,7 +46,14 @@
   "ERR_GENERIC": "Something went wrong. Please try again.",
   "GUEST_HINT": "Sign in to verify your comments",
   "DASHBOARD": "Dashboard",
-  "OWN_THIS_SITE": "Own this site?",
-  "CONNECT_IT": "Connect it",
-  "PANEL_LOAD_FAILED": "Couldn't load the dashboard."
+  "PANEL_LOAD_FAILED": "Couldn't load the dashboard.",
+  "IDENTITY_REQUIRED": "Enter your name and email to post.",
+  "SORT": "Sort:",
+  "NO_COMMENTS_YET": "No comments yet",
+  "VIEWS_LOWER": "views",
+  "VIEW_LOWER": "view",
+  "CONNECT_SITE": "Connect this site",
+  "REACTIONS": "Reactions",
+  "OR_SIGN_IN": "or sign in",
+  "VERIFIED": "Verified"
 }
