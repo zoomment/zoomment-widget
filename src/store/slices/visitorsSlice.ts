@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { apiPost } from '../../utils/apiClient';
+import { getPageId } from '../../utils/pageId';
 
 interface VisitorsState {
   loading: boolean;
@@ -16,7 +17,7 @@ const initialState: VisitorsState = {
 export const getVisitors = createAsyncThunk(
   'visitors/getVisitors',
   async () => {
-    const pageId = `${window.location.hostname}${window.location.pathname}`;
+    const pageId = getPageId();
     const response = await apiPost<{ count?: number } | number>(`/visitors?pageId=${encodeURIComponent(pageId)}`);
     const count = typeof response === 'number' ? response : response?.count || 0;
     return count;

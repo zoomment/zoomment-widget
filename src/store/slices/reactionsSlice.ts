@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { apiGet, apiPost } from '../../utils/apiClient';
+import { getPageId } from '../../utils/pageId';
 
 interface ReactionsState {
   loading: boolean;
@@ -35,7 +36,7 @@ const initialState: ReactionsState = {
 export const getReactions = createAsyncThunk(
   'reactions/getReactions',
   async () => {
-    const pageId = `${window.location.hostname}${window.location.pathname}`;
+    const pageId = getPageId();
     const data = await apiGet<ReactionsState['reactions']>(`/reactions?pageId=${encodeURIComponent(pageId)}`);
     return data;
   }

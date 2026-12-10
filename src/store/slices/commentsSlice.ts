@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { apiGet, apiPost, apiDelete } from '../../utils/apiClient';
 import { decodeEntities } from '../../utils/entities';
+import { getPageId } from '../../utils/pageId';
 import { getSecret, hasSecret, removeSecret, saveSecret } from '../../utils/secrets';
 
 const COMMENTS_LIMIT = 5;
@@ -108,12 +109,10 @@ const dedupeAppend = (existing: IComment[], incoming: IComment[]) => {
   return [...existing, ...incoming.filter(c => !ids.has(c._id))];
 };
 
-const getCurrentPageId = () => `${window.location.hostname}${window.location.pathname}`;
-
 export const getComments = createAsyncThunk(
   'comments/getComments',
   async (sort: SortOrder = 'desc') => {
-    const pageId = getCurrentPageId();
+    const pageId = getPageId();
     const data = await apiGet<CommentsResponse>(
       `/comments?pageId=${encodeURIComponent(pageId)}&limit=${COMMENTS_LIMIT}&skip=0&sort=${sort}`
     );
@@ -125,7 +124,7 @@ export const getMoreComments = createAsyncThunk(
   'comments/getMoreComments',
   async ({ skip, sort }: { skip: number; sort: SortOrder }, { getState }) => {
     const generation = (getState() as { comments: CommentsState }).comments.generation;
-    const pageId = getCurrentPageId();
+    const pageId = getPageId();
     const data = await apiGet<CommentsResponse>(
       `/comments?pageId=${encodeURIComponent(pageId)}&limit=${COMMENTS_LIMIT}&skip=${skip}&sort=${sort}`
     );

@@ -1,9 +1,11 @@
+import { getPageId, getWidgetElement, IGNORE_LANGUAGE_ATTR } from './pageId';
+
 // Notifies about client-side (SPA) navigation: popstate and
 // pushState/replaceState calls. Patching of history methods is done once.
 const EVENT = 'zoomment:locationchange';
 const PATCHED_FLAG = '__zoommentHistoryPatched';
 
-export const getPageId = () => `${window.location.hostname}${window.location.pathname}`;
+export { getPageId };
 
 const patchHistory = () => {
   const w = window as any;
@@ -26,8 +28,10 @@ const patchHistory = () => {
 };
 
 /**
- * Calls `callback(pageId)` (debounced) when the page id (hostname + pathname)
- * changes. Returns an unsubscribe function.
+ * Calls `callback(pageId)` (debounced) when the page id changes: on navigation,
+ * or when data-ignore-language changes. With data-ignore-language, switching
+ * between language versions of a page (/en/post -> /fr/post) keeps the same id,
+ * so it is not a page change. Returns an unsubscribe function.
  */
 export const onPageChange = (callback: (pageId: string) => void, delay = 150) => {
   patchHistory();
@@ -49,7 +53,13 @@ export const onPageChange = (callback: (pageId: string) => void, delay = 150) =>
   window.addEventListener('popstate', check);
   window.addEventListener(EVENT, check);
 
+  // The id also depends on data-ignore-language; follow changes made after load.
+  const element = getWidgetElement();
+  const observer = element ? new MutationObserver(check) : null;
+  observer?.observe(element as HTMLElement, { attributes: true, attributeFilter: [IGNORE_LANGUAGE_ATTR] });
+
   return () => {
+    observer?.disconnect();
     if (timer) clearTimeout(timer);
     window.removeEventListener('popstate', check);
     window.removeEventListener(EVENT, check);

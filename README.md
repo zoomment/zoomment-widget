@@ -44,6 +44,16 @@ Options can be passed via data attributes for comment section.
 | data-emotions  | list comma separated emojis, leave empty if not needed | -         |
 | data-gravatar  | Gravatar placeholder style (monsterid, identicon, etc) | monsterid |
 | data-visitors  | true, false - show/hide page view counter              | false     |
+| data-ignore-language | true, or a comma separated list of codes - see below | - |
+
+### data-ignore-language
+
+Shares comments, reactions and view counts across language versions of a page: `/en/post` and `/fr/post` both use `/post`.
+
+- `true` ignores a leading two-letter ISO 639-1 language code, with an optional region or script (`en`, `pt-BR`, `en_US`, `zh-Hant`, `es-419`). Other two-letter sections such as `/ai/` or `/go/` are kept, but sections that are also language codes, such as `/my/` (Burmese) or `/it/` (Italian), are ignored.
+- A comma separated list (`en,fr,hyw`) ignores only those exact codes. Codes with a region must be listed in full (`en-us`). Use a list for three-letter codes or if a section of your site looks like a language code.
+- `/en` on its own becomes `/`, so a language's home page shares the root page's thread.
+- Turning this on for an existing site re-keys language-prefixed pages. Comments, reactions and views already stored under `/en/post` stay there and stop showing unless they are migrated on the server.
 
 ## Development
 

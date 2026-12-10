@@ -1,5 +1,6 @@
 import { getToken } from './getToken';
 import { getFingerprint } from './fingerprint';
+import { getPageId } from './pageId';
 import { store } from '../store';
 import { setError } from '../store/slices/requestsSlice';
 
@@ -99,7 +100,7 @@ export const apiRequest = async <T = any>(
   const mergedHeaders = { ...defaultHeaders, ...headers };
 
   // Add pageId to body for POST/PUT/PATCH requests (not for GET/DELETE)
-  const pageId = `${window.location.hostname}${window.location.pathname}`;
+  const pageId = getPageId();
   const requestBody = body && (method === 'POST' || method === 'PUT' || method === 'PATCH')
     ? JSON.stringify({ ...body, pageId })
     : body && method === 'DELETE'

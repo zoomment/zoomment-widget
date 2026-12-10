@@ -30,8 +30,9 @@ const App = ({ commentsElement }: { commentsElement: HTMLElement }) => {
   const ownerPanelOpen = useAppSelector(state => state.auth.ownerPanelOpen);
   const emotions = useMemo(() => parseEmotions(emotionsAttr), [emotionsAttr]);
 
-  // SPA navigation: when the page (hostname + pathname) changes, remount the
-  // data components so comments/reactions/visitors are fetched for the new page.
+  // SPA navigation (or a data-ignore-language change): when the page id changes,
+  // remount the data components so comments/reactions/visitors are fetched for
+  // the new page. See utils/pageId.ts for how the id is built.
   const [pageId, setPageId] = useState(getPageId);
   useEffect(
     () =>
