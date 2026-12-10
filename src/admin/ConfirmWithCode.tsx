@@ -16,10 +16,13 @@ import {
   signInReducer
 } from '../utils/signIn';
 import { requestConfirmCode } from './api';
+import type { ConfirmAction } from '../utils/authApi';
 import { useMounted, useOwnerRequest } from './useOwnerRequest';
 import { ConfirmBox, DangerOutline } from './style';
 
 type Props = {
+  /** The action the emailed code confirms (and the only one it can confirm) */
+  action: ConfirmAction;
   /** Button that starts the flow */
   actionLabel: string;
   /** Final confirm button */
@@ -36,6 +39,7 @@ type Props = {
  * action button -> code sent -> enter code -> confirm.
  */
 export default function ConfirmWithCode({
+  action,
   actionLabel,
   confirmLabel,
   email,
@@ -64,7 +68,7 @@ export default function ConfirmWithCode({
 
   const sendCode = async () => {
     send({ type: 'send' });
-    const result = await request(requestConfirmCode);
+    const result = await request(() => requestConfirmCode(action));
     if (!mounted.current) return;
     if (result.ok) {
       const at = Date.now();

@@ -65,6 +65,7 @@ export default function Settings({
           <Muted>{t('DISCONNECT_HINT')}</Muted>
         </SectionText>
         <ConfirmWithCode
+          action="delete-site"
           actionLabel={t('DISCONNECT_SITE')}
           confirmLabel={t('DISCONNECT')}
           email={email}
@@ -81,6 +82,7 @@ export default function Settings({
           <Muted>{t('DELETE_ACCOUNT_HINT')}</Muted>
         </SectionText>
         <ConfirmWithCode
+          action="delete-account"
           actionLabel={t('DELETE_ACCOUNT')}
           confirmLabel={t('DELETE_ACCOUNT_CONFIRM')}
           email={email}

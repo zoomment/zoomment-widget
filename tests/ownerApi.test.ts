@@ -101,11 +101,13 @@ describe('owner API client', () => {
     expect(calls[1]).toMatchObject({ url: '/users/me', method: 'DELETE', body: { code: '654321' } });
   });
 
-  it('requests a confirm code with the token only', async () => {
-    await requestConfirmCode();
+  it('requests a confirm code for one action, with the token only', async () => {
+    await requestConfirmCode('delete-site');
+    await requestConfirmCode('delete-account');
     expect(calls[0]).toMatchObject({ url: '/auth/code', method: 'POST' });
-    expect(calls[0].body.purpose).toBe('confirm');
+    expect(calls[0].body.purpose).toBe('delete-site');
     expect(calls[0].body.email).toBeUndefined();
+    expect(calls[1].body.purpose).toBe('delete-account');
   });
 
   it('connects with an optional url', async () => {

@@ -44,9 +44,12 @@ export const verifyLoginCode = (email: string, code: string) =>
     pageUrl: getPageUrl()
   });
 
-/** Emails a confirmation code for a dangerous action to the signed-in user. */
-export const requestConfirmCode = () =>
-  apiSilent<{ message: string }>('POST', '/auth/code', { purpose: 'confirm' });
+/** Dangerous actions guarded by an emailed code; a code confirms only its own action. */
+export type ConfirmAction = 'delete-site' | 'delete-account';
+
+/** Emails the signed-in user a code that confirms `action` (the email names the action). */
+export const requestConfirmCode = (action: ConfirmAction) =>
+  apiSilent<{ message: string }>('POST', '/auth/code', { purpose: action });
 
 export const getMe = () => apiSilent<MeResponse>('GET', '/users/me');
 

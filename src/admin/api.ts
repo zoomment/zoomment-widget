@@ -129,11 +129,11 @@ export const listOwnerPages = async ({
 export const connectSite = (url?: string) =>
   apiSilent<OwnerSiteResponse>('POST', '/owner/site/connect', url ? { url } : {});
 
-/** Needs a confirmation code from requestConfirmCode(). */
+/** Needs a confirmation code from requestConfirmCode('delete-site'). */
 export const disconnectSite = (code: string) =>
   apiSilent<{ _id: string }>('DELETE', '/owner/site', { code });
 
-/** Needs a confirmation code from requestConfirmCode(). */
+/** Needs a confirmation code from requestConfirmCode('delete-account'). */
 export const deleteAccount = (code: string) =>
   apiSilent<{ _id: string }>('DELETE', '/users/me', { code });
 
