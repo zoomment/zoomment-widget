@@ -22,7 +22,7 @@
   "LOGOUT": "Log out",
   "SIGN_IN": "Sign in",
   "SIGN_IN_TITLE": "Sign in with email",
-  "SIGN_IN_HINT": "We'll email you a 6-digit code. No password needed.",
+  "SIGN_IN_HINT": "We'll email you a 6-digit code. No password or sign-up needed.",
   "EMAIL_ADDRESS": "Email address",
   "SEND_CODE": "Send code",
   "SENDING": "Sending...",

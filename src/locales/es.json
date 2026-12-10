@@ -22,7 +22,7 @@
   "LOGOUT": "Cerrar sesión",
   "SIGN_IN": "Iniciar sesión",
   "SIGN_IN_TITLE": "Inicia sesión con tu correo",
-  "SIGN_IN_HINT": "Te enviaremos un código de 6 dígitos. Sin contraseña.",
+  "SIGN_IN_HINT": "Te enviaremos un código de 6 dígitos. Sin contraseña ni registro.",
   "EMAIL_ADDRESS": "Correo electrónico",
   "SEND_CODE": "Enviar código",
   "SENDING": "Enviando...",

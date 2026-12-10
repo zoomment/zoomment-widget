@@ -22,7 +22,7 @@
   "LOGOUT": "退出登录",
   "SIGN_IN": "登录",
   "SIGN_IN_TITLE": "使用邮箱登录",
-  "SIGN_IN_HINT": "我们会向你的邮箱发送 6 位验证码，无需密码。",
+  "SIGN_IN_HINT": "我们会向你的邮箱发送 6 位验证码，无需密码，也无需注册。",
   "EMAIL_ADDRESS": "邮箱地址",
   "SEND_CODE": "发送验证码",
   "SENDING": "发送中...",
