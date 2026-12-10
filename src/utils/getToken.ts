@@ -50,17 +50,18 @@ export const isScopedToken = (payload: TokenPayload | null | undefined) =>
   !!payload && typeof payload.domain === 'string' && !!payload.domain;
 
 /**
- * A token can be used on this page when it is legacy (no domain claim, kept until the
- * cutover) or was issued for this hostname. A token of another domain (e.g. a parent
- * domain cookie visible on a subdomain) is ignored: the visitor is treated as a guest.
+ * A token can be used on this page only when it was issued for this hostname by code
+ * sign-in. Old tokens without a domain (magic links, the former website dashboard) are
+ * signed out: the server no longer lets them manage a site, and a fresh code sign-in is
+ * one step. A token of another domain (e.g. a parent-domain cookie visible on a
+ * subdomain) is ignored too: the visitor is treated as a guest.
  */
 export const tokenMatchesHost = (
   payload: TokenPayload | null | undefined,
   hostname: string = window.location.hostname
 ) =>
-  !!payload &&
-  (!isScopedToken(payload) ||
-    String(payload.domain).toLowerCase() === hostname.toLowerCase());
+  isScopedToken(payload) &&
+  String(payload!.domain).toLowerCase() === hostname.toLowerCase();
 
 /** Returns `url` with the zoommentToken query param removed (rest preserved). */
 export const stripTokenParam = (url: string): string => {
@@ -159,20 +160,20 @@ export const getToken = (): string => {
     urlToken = '';
   }
 
-  let malformed = false;
+  let stale = false;
   for (const cookieToken of getCookieTokens()) {
     if (!cookieToken) continue;
     const payload = decodeToken(cookieToken);
-    if (!payload) {
-      malformed = true;
+    if (!payload || !isScopedToken(payload)) {
+      stale = true;
       continue;
     }
     if (isTokenExpired(payload) || !tokenMatchesHost(payload)) continue;
     return cookieToken;
   }
 
-  // Malformed token stored in the cookie: drop it and treat as logged out.
-  if (malformed) removeTokenCookie();
+  // Malformed or old (unscoped) token stored in the cookie: drop it, logged out.
+  if (stale) removeTokenCookie();
 
   if (savedToken) {
     if (usableHere(savedToken)) return savedToken;
@@ -181,13 +182,13 @@ export const getToken = (): string => {
   return '';
 };
 
-/** Logs out: forgets the in-memory URL token and removes the cookie. */
 /** Remembers a token from code sign-in for this page view; it replaces any magic-link token. */
 export const rememberToken = (token: string) => {
   urlToken = '';
   savedToken = token;
 };
 
+/** Logs out: forgets the in-memory tokens and removes the cookie. */
 export const clearToken = () => {
   urlToken = '';
   savedToken = '';

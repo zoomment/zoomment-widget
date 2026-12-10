@@ -63,7 +63,7 @@ describe('URL handling', () => {
   });
 
   it('reads a valid URL token and removes it from the address bar', () => {
-    const token = makeToken({ id: 'u1', exp: future });
+    const token = makeToken({ id: 'u1', exp: future, domain: 'localhost' });
     window.history.replaceState(null, '', `/page?a=1&zoommentToken=${token}#c`);
     expect(getToken()).toBe(token);
     expect(window.location.search).toBe('?a=1');
@@ -98,9 +98,9 @@ describe('domain-scoped tokens', () => {
     Object.keys(Cookies.get()).forEach(name => Cookies.remove(name));
   });
 
-  it('tokenMatchesHost: legacy tokens match everywhere, scoped only their domain', async () => {
+  it('tokenMatchesHost: scoped tokens match only their domain; old tokens nowhere', async () => {
     const { tokenMatchesHost, isScopedToken } = await import('../src/utils/getToken');
-    expect(tokenMatchesHost({ id: 'u' }, 'a.com')).toBe(true);
+    expect(tokenMatchesHost({ id: 'u' }, 'a.com')).toBe(false);
     expect(tokenMatchesHost({ id: 'u', domain: 'a.com' }, 'a.com')).toBe(true);
     expect(tokenMatchesHost({ id: 'u', domain: 'a.com' }, 'blog.a.com')).toBe(false);
     expect(tokenMatchesHost(null, 'a.com')).toBe(false);
@@ -119,14 +119,26 @@ describe('domain-scoped tokens', () => {
     expect(mod.getToken()).not.toBe('');
   });
 
+  it('signs out an old (unscoped) token from the cookie or the URL', async () => {
+    const { vi } = await import('vitest');
+    vi.resetModules();
+    const mod = await import('../src/utils/getToken');
+    window.history.replaceState(null, '', '/page');
+    document.cookie = `zoommentToken=${makeToken({ id: 'old', exp: future })}; path=/`;
+    expect(mod.getToken()).toBe('');
+    window.history.replaceState(null, '', `/page?zoommentToken=${makeToken({ id: 'old', exp: future })}`);
+    expect(mod.getToken()).toBe('');
+    expect(window.location.search).toBe('');
+  });
+
   it('saveToken replaces an in-memory magic-link token', async () => {
     const { vi } = await import('vitest');
     vi.resetModules();
     const mod = await import('../src/utils/getToken');
     const { saveToken } = await import('../src/utils/tokenManager');
-    const legacy = makeToken({ id: 'old', exp: future });
-    window.history.replaceState(null, '', `/page?zoommentToken=${legacy}`);
-    expect(mod.getToken()).toBe(legacy);
+    const previous = makeToken({ id: 'old', exp: future, domain: 'localhost' });
+    window.history.replaceState(null, '', `/page?zoommentToken=${previous}`);
+    expect(mod.getToken()).toBe(previous);
     const scoped = makeToken({ id: 'new', domain: 'localhost', exp: future });
     // jsdom refuses secure cookies on http; write it plainly after saveToken clears the memory token
     saveToken(scoped);
