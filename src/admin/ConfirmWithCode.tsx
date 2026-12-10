@@ -1,8 +1,20 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CodeInput from '../components/CodeInput';
-import { DangerButton, SecondaryButton, LinkButton, ErrorText, Muted, Row } from '../components/ui/style';
-import { initialSignInState, isCompleteCode, resendSecondsLeft, signInReducer } from '../utils/signIn';
+import {
+  DangerButton,
+  SecondaryButton,
+  LinkButton,
+  ErrorText,
+  Muted,
+  Row
+} from '../components/ui/style';
+import {
+  initialSignInState,
+  isCompleteCode,
+  resendSecondsLeft,
+  signInReducer
+} from '../utils/signIn';
 import { requestConfirmCode } from './api';
 import { useMounted, useOwnerRequest } from './useOwnerRequest';
 import { ConfirmBox, DangerOutline } from './style';
@@ -23,7 +35,14 @@ type Props = {
  * Dangerous action guarded by an emailed code:
  * action button -> code sent -> enter code -> confirm.
  */
-export default function ConfirmWithCode({ actionLabel, confirmLabel, email, perform, onDone, danger }: Props) {
+export default function ConfirmWithCode({
+  actionLabel,
+  confirmLabel,
+  email,
+  perform,
+  onDone,
+  danger
+}: Props) {
   const { t } = useTranslation();
   const request = useOwnerRequest();
   const mounted = useMounted();
@@ -104,7 +123,11 @@ export default function ConfirmWithCode({ actionLabel, confirmLabel, email, perf
       <DangerButton type="submit" disabled={busy}>
         {state.verifying ? t('LOADING') : confirmLabel}
       </DangerButton>
-      <SecondaryButton type="button" onClick={() => send({ type: 'changeEmail' })} disabled={busy}>
+      <SecondaryButton
+        type="button"
+        onClick={() => send({ type: 'changeEmail' })}
+        disabled={busy}
+      >
         {t('CANCEL')}
       </SecondaryButton>
       <LinkButton type="button" onClick={sendCode} disabled={busy || secondsLeft > 0}>

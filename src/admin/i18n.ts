@@ -8,7 +8,15 @@ import zh from '../locales/admin/zh.json';
 import ar from '../locales/admin/ar.json';
 
 // Owner-panel strings ship with the lazy chunk so regular visitors don't download them.
-export const ADMIN_RESOURCES: Record<string, Record<string, string>> = { en, es, ru, hy, hyw, zh, ar };
+export const ADMIN_RESOURCES: Record<string, Record<string, string>> = {
+  en,
+  es,
+  ru,
+  hy,
+  hyw,
+  zh,
+  ar
+};
 
 export const registerAdminTranslations = () => {
   Object.keys(ADMIN_RESOURCES).forEach(lang => {

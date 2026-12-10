@@ -12,7 +12,7 @@ const themes = {
     backdrop: 'rgba(0, 0, 0, 0.72)',
     // Hairline dividers (bar, list); field edges are 3:1 against fill and page
     dividerColor: '#262626',
-    fieldBorder: '#5e5e5e',
+    fieldBorder: '#6b6b6b',
     // The one accent: Post, active and selected states (white text 4.7:1)
     accent: '#2b6de8',
     accentHover: '#2563eb',

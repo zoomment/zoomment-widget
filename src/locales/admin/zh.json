@@ -42,5 +42,10 @@
   "PAGE_LOWER": "个页面",
   "PAGES_LOWER": "个页面",
   "COMMENT_LOWER": "条评论",
-  "COMMENTS_LOWER": "条评论"
+  "COMMENTS_LOWER": "条评论",
+  "MATCH_LOWER": "条匹配",
+  "MATCHES_LOWER": "条匹配",
+  "SEARCH_ALL_FOR": "在所有评论中搜索“{{q}}”",
+  "SHOW_MORE": "展开",
+  "SHOW_LESS": "收起"
 }

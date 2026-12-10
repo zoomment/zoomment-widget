@@ -5,6 +5,7 @@ import { listOwnerPages, OwnerPage, OwnerPagesList } from './api';
 import { pageIsNew, pagePath, Removal, removedSince } from './model';
 import { useDebounced, SEARCH_DELAY } from './useDebounced';
 import { useMounted, useOwnerRequest } from './useOwnerRequest';
+import { clearOnEscape } from './CommentsPane';
 import { Pill, VisuallyHidden } from './style';
 import {
   ListPane,
@@ -39,7 +40,15 @@ type Props = {
 type Status = 'loading' | 'ready' | 'error';
 
 /** Left pane: search, "All comments", then pages by latest comment, 50 at a time. */
-export default function PagesPane({ domain, seenAt, selected, removals, hidden, onSelect, onTotals }: Props) {
+export default function PagesPane({
+  domain,
+  seenAt,
+  selected,
+  removals,
+  hidden,
+  onSelect,
+  onTotals
+}: Props) {
   const { t } = useTranslation();
   const request = useOwnerRequest();
   const mounted = useMounted();
@@ -60,6 +69,8 @@ export default function PagesPane({ domain, seenAt, selected, removals, hidden, 
   const load = useCallback(async () => {
     const id = ++latest.current;
     setStatus('loading');
+    // A "Load more" for the previous list may still be running; its answer is dropped
+    setLoadingMore(false);
     setMoreError('');
     const result = await request(() => listOwnerPages({ q }));
     // A newer search started meanwhile: its answer wins
@@ -100,9 +111,17 @@ export default function PagesPane({ domain, seenAt, selected, removals, hidden, 
     setHasMore(result.data.hasMore);
   };
 
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? t(one) : t(many)}`;
+  const plural = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? t(one) : t(many)}`;
 
-  const row = (key: string, pageId: string | null, label: React.ReactNode, meta: string, fresh: boolean, title?: string) => (
+  const row = (
+    key: string,
+    pageId: string | null,
+    label: React.ReactNode,
+    meta: string,
+    fresh: boolean,
+    title?: string
+  ) => (
     <PageItem key={key}>
       <PageButton
         type="button"
@@ -147,10 +166,24 @@ export default function PagesPane({ domain, seenAt, selected, removals, hidden, 
     list = (
       <>
         <PageList aria-label={t('PAGES_LIST')}>
-          {row('all', null, <span>{t('ALL_COMMENTS')}</span>, plural(allCount, 'COMMENT_LOWER', 'COMMENTS_LOWER'), false)}
+          {row(
+            'all',
+            null,
+            <span>{t('ALL_COMMENTS')}</span>,
+            plural(allCount, 'COMMENT_LOWER', 'COMMENTS_LOWER'),
+            false
+          )}
           {pages.map(page => {
-            const count = Math.max(0, page.comments - removedSince(removals, fetchedAt, page.pageId));
-            const meta = `${plural(count, 'COMMENT_LOWER', 'COMMENTS_LOWER')} · ${plural(page.views, 'VIEW_LOWER', 'VIEWS_LOWER')}`;
+            const count = Math.max(
+              0,
+              page.comments - removedSince(removals, fetchedAt, page.pageId)
+            );
+            const comments = plural(count, 'COMMENT_LOWER', 'COMMENTS_LOWER');
+            // Views only when there are some: "0 views" on most rows is noise
+            const meta =
+              page.views > 0
+                ? `${comments} · ${plural(page.views, 'VIEW_LOWER', 'VIEWS_LOWER')}`
+                : comments;
             return row(
               `page:${page.pageId}`,
               page.pageId,
@@ -161,7 +194,9 @@ export default function PagesPane({ domain, seenAt, selected, removals, hidden, 
             );
           })}
         </PageList>
-        {pages.length === 0 && <StateBox>{q ? t('NO_PAGES_MATCH') : t('NO_PAGES')}</StateBox>}
+        {pages.length === 0 && (
+          <StateBox>{q ? t('NO_PAGES_MATCH') : t('NO_PAGES')}</StateBox>
+        )}
         {hasMore && (
           <ListEnd>
             {moreError && <ErrorText role="alert">{moreError}</ErrorText>}
@@ -182,6 +217,7 @@ export default function PagesPane({ domain, seenAt, selected, removals, hidden, 
           type="search"
           value={input}
           onChange={e => setInput(e.target.value)}
+          onKeyDown={clearOnEscape(input, () => setInput(''))}
           placeholder={t('SEARCH_PAGES')}
           aria-label={t('SEARCH_PAGES')}
           maxLength={100}

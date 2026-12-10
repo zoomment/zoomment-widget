@@ -42,5 +42,10 @@
   "PAGE_LOWER": "página",
   "PAGES_LOWER": "páginas",
   "COMMENT_LOWER": "comentario",
-  "COMMENTS_LOWER": "comentarios"
+  "COMMENTS_LOWER": "comentarios",
+  "MATCH_LOWER": "coincidencia",
+  "MATCHES_LOWER": "coincidencias",
+  "SEARCH_ALL_FOR": "Buscar “{{q}}” en todos los comentarios",
+  "SHOW_MORE": "Mostrar más",
+  "SHOW_LESS": "Mostrar menos"
 }

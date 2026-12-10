@@ -42,5 +42,10 @@
   "PAGE_LOWER": "page",
   "PAGES_LOWER": "pages",
   "COMMENT_LOWER": "comment",
-  "COMMENTS_LOWER": "comments"
+  "COMMENTS_LOWER": "comments",
+  "MATCH_LOWER": "match",
+  "MATCHES_LOWER": "matches",
+  "SEARCH_ALL_FOR": "Search all comments for “{{q}}”",
+  "SHOW_MORE": "Show more",
+  "SHOW_LESS": "Show less"
 }

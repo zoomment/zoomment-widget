@@ -42,5 +42,10 @@
   "PAGE_LOWER": "стр.",
   "PAGES_LOWER": "стр.",
   "COMMENT_LOWER": "коммент.",
-  "COMMENTS_LOWER": "коммент."
+  "COMMENTS_LOWER": "коммент.",
+  "MATCH_LOWER": "совпадение",
+  "MATCHES_LOWER": "совпад.",
+  "SEARCH_ALL_FOR": "Искать «{{q}}» во всех комментариях",
+  "SHOW_MORE": "Показать полностью",
+  "SHOW_LESS": "Свернуть"
 }

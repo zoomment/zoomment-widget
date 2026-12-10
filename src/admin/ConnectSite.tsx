@@ -1,9 +1,24 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PrimaryButton, SecondaryButton, TextInput, ErrorText, Muted } from '../components/ui/style';
+import {
+  PrimaryButton,
+  SecondaryButton,
+  TextInput,
+  ErrorText,
+  Muted
+} from '../components/ui/style';
 import { connectSite, OwnerSiteResponse } from './api';
 import { useMounted, useOwnerRequest } from './useOwnerRequest';
-import { Section, Step, StepTitle, TagRow, TagInput, Notice, Code, VisuallyHidden } from './style';
+import {
+  Section,
+  Step,
+  StepTitle,
+  TagRow,
+  TagInput,
+  Notice,
+  Code,
+  VisuallyHidden
+} from './style';
 
 type Props = {
   domain: string;
@@ -13,7 +28,12 @@ type Props = {
 };
 
 /** Claim the current site: add the meta tag to the homepage, then verify. */
-export default function ConnectSite({ domain, metaTag, ownedByOther, onConnected }: Props) {
+export default function ConnectSite({
+  domain,
+  metaTag,
+  ownedByOther,
+  onConnected
+}: Props) {
   const { t } = useTranslation();
   const request = useOwnerRequest();
   const mounted = useMounted();
@@ -65,7 +85,8 @@ export default function ConnectSite({ domain, metaTag, ownedByOther, onConnected
           <StepTitle>
             <b>1</b>
             <span>
-              {t('CONNECT_STEP_1_PREFIX')} <Code>&lt;head&gt;</Code> {t('CONNECT_STEP_1_SUFFIX')}
+              {t('CONNECT_STEP_1_PREFIX')} <Code>&lt;head&gt;</Code>{' '}
+              {t('CONNECT_STEP_1_SUFFIX')}
             </span>
           </StepTitle>
           <TagRow>

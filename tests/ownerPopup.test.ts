@@ -35,7 +35,13 @@ const commentsOf = (pageId: string | null, q: string, skip: number) => {
     pageUrl: `https://${pageId || `localhost/post-${i % 3}`}`,
     createdAt: iso(i + 1)
   })).filter(c => !q || c.body.includes(q));
-  return { comments: all.slice(skip, skip + 50), total: all.length, limit: 50, skip, hasMore: skip + 50 < all.length };
+  return {
+    comments: all.slice(skip, skip + 50),
+    total: all.length,
+    limit: 50,
+    skip,
+    hasMore: skip + 50 < all.length
+  };
 };
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -49,19 +55,26 @@ const waitFor = async <T>(fn: () => T, ms = 3000): Promise<NonNullable<T>> => {
     await act(async () => sleep(20));
   }
 };
-const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
+const $ = <T extends Element = HTMLElement>(sel: string) =>
+  document.querySelector<T>(sel);
 const $$ = (sel: string) => Array.from(document.querySelectorAll<HTMLElement>(sel));
 const click = (el: Element | null) => act(async () => (el as HTMLElement).click());
 const key = (el: Element, k: string, init: KeyboardEventInit = {}) =>
   act(async () => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init })
+    );
   });
 const type = (el: HTMLInputElement, value: string) =>
   act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+      el,
+      value
+    );
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
-const ownerCalls = (path: string) => calls.filter(c => c.url.pathname === path && c.method === 'GET');
+const ownerCalls = (path: string) =>
+  calls.filter(c => c.url.pathname === path && c.method === 'GET');
 const button = (text: string) => $$('button').find(b => b.textContent === text)!;
 
 const openDashboard = async () => {
@@ -92,9 +105,17 @@ beforeEach(() => {
   window.localStorage.clear();
   store.dispatch(loggedOut());
   store.dispatch(closeOwnerPanel());
-  const token = makeToken({ id: 'u1', email: 'me@x.io', name: 'Me', domain: 'localhost', exp: future() });
+  const token = makeToken({
+    id: 'u1',
+    email: 'me@x.io',
+    name: 'Me',
+    domain: 'localhost',
+    exp: future()
+  });
   document.cookie = `zoommentToken=${token}; path=/`;
-  store.dispatch(signedIn({ token, user: { id: 'u1', email: 'me@x.io', name: 'Me' }, isOwner: true }));
+  store.dispatch(
+    signedIn({ token, user: { id: 'u1', email: 'me@x.io', name: 'Me' }, isOwner: true })
+  );
   calls = [];
   vi.stubGlobal(
     'fetch',
@@ -104,7 +125,11 @@ beforeEach(() => {
       calls.push({ url, method });
       const p = url.searchParams;
       if (url.pathname === '/owner/site')
-        return jsonResponse({ connected: true, site: { _id: 's', domain: 'localhost', createdAt: '' }, metaTag: '' });
+        return jsonResponse({
+          connected: true,
+          site: { _id: 's', domain: 'localhost', createdAt: '' },
+          metaTag: ''
+        });
       if (url.pathname === '/owner/pages') {
         const q = p.get('q') || '';
         const skip = Number(p.get('skip')) || 0;
@@ -120,10 +145,21 @@ beforeEach(() => {
         });
       }
       if (url.pathname === '/owner/comments' && method === 'GET')
-        return jsonResponse(commentsOf(p.get('pageId'), p.get('q') || '', Number(p.get('skip')) || 0));
-      if (url.pathname.startsWith('/owner/comments/')) return jsonResponse({ _id: url.pathname.split('/').pop() });
-      if (url.pathname === '/comments') return jsonResponse({ comments: [], total: 0, limit: 5, skip: 0, hasMore: false });
-      if (url.pathname.startsWith('/reactions')) return jsonResponse({ aggregation: [], userReaction: { reaction: '' } });
+        return jsonResponse(
+          commentsOf(p.get('pageId'), p.get('q') || '', Number(p.get('skip')) || 0)
+        );
+      if (url.pathname.startsWith('/owner/comments/'))
+        return jsonResponse({ _id: url.pathname.split('/').pop() });
+      if (url.pathname === '/comments')
+        return jsonResponse({
+          comments: [],
+          total: 0,
+          limit: 5,
+          skip: 0,
+          hasMore: false
+        });
+      if (url.pathname.startsWith('/reactions'))
+        return jsonResponse({ aggregation: [], userReaction: { reaction: '' } });
       return jsonResponse({});
     })
   );
@@ -144,7 +180,9 @@ describe('dashboard dialog', () => {
   it('opens as a modal over the page, traps Tab and returns focus on Esc', async () => {
     const dialog = await openDashboard();
     expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)!.textContent).toBe('Dashboard');
+    expect(
+      document.getElementById(dialog.getAttribute('aria-labelledby')!)!.textContent
+    ).toBe('Dashboard');
     // Portalled outside the widget; the conversation stays rendered
     expect(host.contains(dialog)).toBe(false);
     expect(host.querySelector('textarea')!.closest('[hidden]')).toBeNull();
@@ -152,7 +190,9 @@ describe('dashboard dialog', () => {
     expect(dialog.textContent).toContain('60 pages · 62 comments · 4230 views');
 
     // Tab wraps from the last control to the first, Shift+Tab the other way
-    const items = $$('[role=dialog] button, [role=dialog] input, [role=dialog] a[href]').filter(el => !el.closest('[hidden]'));
+    const items = $$(
+      '[role=dialog] button, [role=dialog] input, [role=dialog] a[href]'
+    ).filter(el => !el.closest('[hidden]'));
     await act(async () => items[items.length - 1].focus());
     await key(document.activeElement!, 'Tab');
     expect(document.activeElement).toBe(items[0]);
@@ -207,8 +247,12 @@ describe('dashboard dialog', () => {
     await waitFor(() => $('[role=dialog] h3')?.textContent === '/post-1');
     const last = ownerCalls('/owner/comments').pop()!;
     expect(last.url.searchParams.get('pageId')).toBe('localhost/post-1');
-    expect($('[data-page-key="page:localhost/post-1"]')!.getAttribute('aria-current')).toBe('true');
-    expect($('[role=dialog] a[href="https://localhost/post-1"]')!.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(
+      $('[data-page-key="page:localhost/post-1"]')!.getAttribute('aria-current')
+    ).toBe('true');
+    expect(
+      $('[role=dialog] a[href="https://localhost/post-1"]')!.getAttribute('rel')
+    ).toBe('noopener noreferrer');
   });
 
   it('debounces both searches and sends q', async () => {
@@ -223,10 +267,14 @@ describe('dashboard dialog', () => {
     expect(ownerCalls('/owner/pages').pop()!.url.searchParams.get('q')).toBe('post-59');
     await waitFor(() => $('[data-page-key="page:localhost/post-59"]'));
 
-    const commentSearch = $<HTMLInputElement>('[role=dialog] input[aria-label="Search comments"]')!;
+    const commentSearch = $<HTMLInputElement>(
+      '[role=dialog] input[aria-label="Search comments"]'
+    )!;
     await type(commentSearch, 'nothing like this');
     await waitFor(() => $('[role=dialog]')!.textContent!.includes('No comments match'));
-    expect(ownerCalls('/owner/comments').pop()!.url.searchParams.get('q')).toBe('nothing like this');
+    expect(ownerCalls('/owner/comments').pop()!.url.searchParams.get('q')).toBe(
+      'nothing like this'
+    );
   });
 
   it('load more appends pages and comments', async () => {
@@ -244,9 +292,11 @@ describe('dashboard dialog', () => {
 
   it('delete waits 5s with Undo, updates counts in place, and close sends what is pending', async () => {
     await openDashboard();
-    const deletes = () => calls.filter(c => c.method === 'DELETE').map(c => c.url.pathname);
+    const deletes = () =>
+      calls.filter(c => c.method === 'DELETE').map(c => c.url.pathname);
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const remove = () => $$('[role=dialog] li button').filter(b => b.textContent === 'Delete');
+    const remove = () =>
+      $$('[role=dialog] li button').filter(b => b.textContent === 'Delete');
 
     await click(remove()[0]);
     expect(button('Undo')).toBeTruthy();
@@ -271,6 +321,50 @@ describe('dashboard dialog', () => {
     expect(deletes()).toEqual(['/owner/comments/c0', '/owner/comments/c1']);
   });
 
+  it('Esc clears a filled search before it closes the dialog', async () => {
+    await openDashboard();
+    const search = $<HTMLInputElement>('#zoomment-owner-page-search')!;
+    await type(search, 'post-5');
+    await key(search, 'Escape');
+    expect(search.value).toBe('');
+    expect($('[role=dialog]')).not.toBeNull();
+    await key(search, 'Escape');
+    expect($('[role=dialog]')).toBeNull();
+  });
+
+  it('a search inside a page counts matches and can be repeated across the site', async () => {
+    await openDashboard();
+    await click($('[data-page-key="page:localhost/post-1"]'));
+    await waitFor(() => $('[role=dialog] h3')?.textContent === '/post-1');
+    const search = () =>
+      $<HTMLInputElement>('[role=dialog] input[aria-label="Search comments"]')!;
+    await type(search(), 'Comment 1');
+    await waitFor(() => $('[role=dialog]')!.textContent!.includes('11 matches'));
+    await type(search(), 'zzz');
+    await click(await waitFor(() => button('Search all comments for \u201czzz\u201d')));
+    await waitFor(() => $('[role=dialog] h3')?.textContent === 'All comments');
+    const last = ownerCalls('/owner/comments').pop()!.url.searchParams;
+    expect(last.get('pageId')).toBeNull();
+    expect(last.get('q')).toBe('zzz');
+    expect(search().value).toBe('zzz');
+    expect($('[data-page-key="all"]')!.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('deleted comments shrink to one line and lose their page link', async () => {
+    await openDashboard();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const first = $$('[role=dialog] li button').find(b => b.textContent === 'Delete')!;
+    const item = first.closest('li')!;
+    expect(item.querySelector('a')).not.toBeNull();
+    await click(first);
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+    await flush();
+    expect(item.textContent).toContain('Deleted');
+    expect(item.querySelector('a')).toBeNull();
+  });
+
   it('phones: one pane at a time, with Back and focus moving between them', async () => {
     (window as any).matchMedia = (query: string) => ({
       matches: query === '(max-width: 640px)',
@@ -285,8 +379,18 @@ describe('dashboard dialog', () => {
     const listPane = $('#zoomment-owner-page-search')!.closest('section')!;
     expect(listPane.hidden).toBe(true);
     expect(document.activeElement).toBe($('[role=dialog] h3'));
+    await type(
+      $<HTMLInputElement>('[role=dialog] input[aria-label="Search comments"]')!,
+      'zzz'
+    );
     await click(button('Pages'));
     expect(listPane.hidden).toBe(false);
     expect(document.activeElement).toBe($('[data-page-key="page:localhost/post-2"]'));
+    // Opening the page again starts without the old search
+    await click($('[data-page-key="page:localhost/post-2"]'));
+    await waitFor(() => !$('[role=dialog] h3')!.closest('section')!.hidden);
+    expect(
+      $<HTMLInputElement>('[role=dialog] input[aria-label="Search comments"]')!.value
+    ).toBe('');
   });
 });

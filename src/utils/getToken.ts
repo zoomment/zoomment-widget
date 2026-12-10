@@ -37,7 +37,10 @@ export const isTokenExpired = (payload: TokenPayload, now: number = Date.now()) 
   typeof payload.exp === 'number' && payload.exp * 1000 <= now;
 
 /** Valid structure, has `id`, and not expired. */
-export const isUsableToken = (token: string | null | undefined, now: number = Date.now()) => {
+export const isUsableToken = (
+  token: string | null | undefined,
+  now: number = Date.now()
+) => {
   const payload = decodeToken(token);
   return !!payload && !isTokenExpired(payload, now);
 };
@@ -54,7 +57,10 @@ export const isScopedToken = (payload: TokenPayload | null | undefined) =>
 export const tokenMatchesHost = (
   payload: TokenPayload | null | undefined,
   hostname: string = window.location.hostname
-) => !!payload && (!isScopedToken(payload) || String(payload.domain).toLowerCase() === hostname.toLowerCase());
+) =>
+  !!payload &&
+  (!isScopedToken(payload) ||
+    String(payload.domain).toLowerCase() === hostname.toLowerCase());
 
 /** Returns `url` with the zoommentToken query param removed (rest preserved). */
 export const stripTokenParam = (url: string): string => {
@@ -84,6 +90,12 @@ export const removeTokenCookie = () => {
 // Token received via the URL (magic link). Kept in memory because the param is
 // removed from the address bar right after it is read.
 let urlToken = '';
+/**
+ * Token from code sign-in, kept for this page view. The cookie persists it across reloads,
+ * but browsers refuse the (secure) cookie on http:// pages; then this copy keeps the
+ * session working until the page is left.
+ */
+let savedToken = '';
 
 const consumeUrlToken = () => {
   let url: URL;
@@ -161,17 +173,24 @@ export const getToken = (): string => {
 
   // Malformed token stored in the cookie: drop it and treat as logged out.
   if (malformed) removeTokenCookie();
+
+  if (savedToken) {
+    if (usableHere(savedToken)) return savedToken;
+    savedToken = '';
+  }
   return '';
 };
 
-/** Forgets the in-memory URL (magic link) token so a newly saved cookie token wins. */
-export const forgetUrlToken = () => {
+/** Logs out: forgets the in-memory URL token and removes the cookie. */
+/** Remembers a token from code sign-in for this page view; it replaces any magic-link token. */
+export const rememberToken = (token: string) => {
   urlToken = '';
+  savedToken = token;
 };
 
-/** Logs out: forgets the in-memory URL token and removes the cookie. */
 export const clearToken = () => {
   urlToken = '';
+  savedToken = '';
   removeTokenCookie();
 };
 

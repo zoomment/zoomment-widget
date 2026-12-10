@@ -42,5 +42,10 @@
   "PAGE_LOWER": "էջ",
   "PAGES_LOWER": "էջ",
   "COMMENT_LOWER": "մեկնաբանութիւն",
-  "COMMENTS_LOWER": "մեկնաբանութիւն"
+  "COMMENTS_LOWER": "մեկնաբանութիւն",
+  "MATCH_LOWER": "համընկնում",
+  "MATCHES_LOWER": "համընկնում",
+  "SEARCH_ALL_FOR": "Փնտռել «{{q}}» բոլոր մեկնաբանութիւններուն մէջ",
+  "SHOW_MORE": "Ամբողջը ցուցնել",
+  "SHOW_LESS": "Պահել"
 }

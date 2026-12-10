@@ -39,26 +39,38 @@ export default function Dashboard({ domain, seenAt, onTotals, hidden }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [pane, setPane] = useState<'list' | 'comments'>('list');
+  // A fresh comments pane (no leftover search) each time a page is opened on a phone
+  const [visit, setVisit] = useState(0);
+  const [startQuery, setStartQuery] = useState('');
   const [deletes, setDeletes] = useState<Record<string, DeleteState>>({});
   const [removals, setRemovals] = useState<Record<string, Removal>>({});
-  const [totals, setTotals] = useState<{ value: SiteTotals; fetchedAt: number } | null>(null);
+  const [totals, setTotals] = useState<{ value: SiteTotals; fetchedAt: number } | null>(
+    null
+  );
   const [announcement, setAnnouncementState] = useState({ text: '', n: 0 });
   // New node per message so a repeated message is announced again
-  const setAnnouncement = (text: string) => setAnnouncementState(prev => ({ text, n: prev.n + 1 }));
+  const setAnnouncement = (text: string) =>
+    setAnnouncementState(prev => ({ text, n: prev.n + 1 }));
   const focusKey = useRef<string | null>(null);
   // Loaded replies of each deleted comment: the server removes them with it
   const replyIds = useRef(new Map<string, string[]>());
 
-  // Focus starts in the page search once the dashboard is there
+  // Focus starts in the page search once the dashboard is there; not on phones, where it
+  // would open the keyboard over the list
   useEffect(() => {
-    if (document.activeElement?.id === OWNER_PANEL_ID) document.getElementById(PAGE_SEARCH_ID)?.focus();
+    if (phone) return;
+    if (document.activeElement?.id === OWNER_PANEL_ID)
+      document.getElementById(PAGE_SEARCH_ID)?.focus();
   }, []);
 
   // Header totals follow deletions in place
   useEffect(() => {
     if (!totals) return;
     const { value, fetchedAt } = totals;
-    onTotals({ ...value, comments: Math.max(0, value.comments - removedSince(removals, fetchedAt)) });
+    onTotals({
+      ...value,
+      comments: Math.max(0, value.comments - removedSince(removals, fetchedAt))
+    });
   }, [totals, removals, onTotals]);
 
   // ----- Deletion with undo -----
@@ -69,11 +81,16 @@ export default function Dashboard({ domain, seenAt, onTotals, hidden }: Props) {
     const result = await request(() => deleteOwnerComment(id));
     if (result.ok) {
       // Keep the conversation under the dialog in sync
-      [id, ...(replyIds.current.get(id) || [])].forEach(cid => dispatch(commentDeleted(cid)));
+      [id, ...(replyIds.current.get(id) || [])].forEach(cid =>
+        dispatch(commentDeleted(cid))
+      );
       if (!mounted.current) return;
-      if (document.activeElement?.getAttribute('data-fk') === `undo-${id}`) focusKey.current = `done-${id}`;
+      if (document.activeElement?.getAttribute('data-fk') === `undo-${id}`)
+        focusKey.current = `done-${id}`;
       setDeletes(prev => ({ ...prev, [id]: 'deleted' }));
-      setRemovals(prev => (prev[id] ? { ...prev, [id]: { ...prev[id], committedAt: Date.now() } } : prev));
+      setRemovals(prev =>
+        prev[id] ? { ...prev, [id]: { ...prev[id], committedAt: Date.now() } } : prev
+      );
     } else if (mounted.current) {
       setDeletes(prev => ({ ...prev, [id]: { error: result.error } }));
       setRemovals(prev => {
@@ -96,7 +113,11 @@ export default function Dashboard({ domain, seenAt, onTotals, hidden }: Props) {
     setDeletes(prev => ({ ...prev, [comment._id]: 'pending' }));
     setRemovals(prev => ({
       ...prev,
-      [comment._id]: { pageId: comment.pageId, count: 1 + replies.length, committedAt: null }
+      [comment._id]: {
+        pageId: comment.pageId,
+        count: 1 + replies.length,
+        committedAt: null
+      }
     }));
     setAnnouncement(t('ANNOUNCE_DELETED'));
     queue.schedule(comment._id);
@@ -115,12 +136,13 @@ export default function Dashboard({ domain, seenAt, onTotals, hidden }: Props) {
     setAnnouncement(t('ANNOUNCE_UNDONE'));
   };
 
-
   // ----- Navigation -----
 
-  const onSelect = (pageId: string | null) => {
+  const onSelect = (pageId: string | null, query = '') => {
     setSelected(pageId);
+    setStartQuery(query);
     if (phone) {
+      setVisit(n => n + 1);
       setPane('comments');
       focusKey.current = 'pane-title';
     }
@@ -137,7 +159,8 @@ export default function Dashboard({ domain, seenAt, onTotals, hidden }: Props) {
     if (!key) return;
     focusKey.current = null;
     if (key === 'pane-title') document.getElementById(PANE_TITLE_ID)?.focus();
-    else if (key === 'selected-row') rootRef.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+    else if (key === 'selected-row')
+      rootRef.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
     else rootRef.current?.querySelector<HTMLElement>(`[data-fk="${key}"]`)?.focus();
   });
 
@@ -153,10 +176,12 @@ export default function Dashboard({ domain, seenAt, onTotals, hidden }: Props) {
         onTotals={(value, fetchedAt) => setTotals({ value, fetchedAt })}
       />
       <CommentsPane
-        key={selected ?? ''}
+        key={`${selected ?? ''}:${visit}:${startQuery}`}
         domain={domain}
         seenAt={seenAt}
         pageId={selected}
+        initialQuery={startQuery}
+        onSearchAll={q => onSelect(null, q)}
         deletes={deletes}
         removals={removals}
         hidden={phone && pane !== 'comments'}

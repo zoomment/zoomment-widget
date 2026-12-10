@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Cookies from 'js-cookie';
 import {
   decodeToken,
@@ -9,8 +9,13 @@ import {
 } from '../src/utils/getToken';
 
 const b64url = (obj: unknown) =>
-  Buffer.from(JSON.stringify(obj)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-const makeToken = (payload: unknown) => `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url(payload)}.sig`;
+  Buffer.from(JSON.stringify(obj))
+    .toString('base64')
+    .replace(/=+$/, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+const makeToken = (payload: unknown) =>
+  `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url(payload)}.sig`;
 const future = Math.floor(Date.now() / 1000) + 3600;
 const past = Math.floor(Date.now() / 1000) - 3600;
 
@@ -22,7 +27,15 @@ describe('token validation', () => {
   });
 
   it('rejects malformed tokens without throwing', () => {
-    for (const t of ['', 'abc', 'a.b', 'a.b.c', 'x.%%%.y', makeToken('str'), `${b64url({})}.bm90IGpzb24.sig`]) {
+    for (const t of [
+      '',
+      'abc',
+      'a.b',
+      'a.b.c',
+      'x.%%%.y',
+      makeToken('str'),
+      `${b64url({})}.bm90IGpzb24.sig`
+    ]) {
       expect(decodeToken(t)).toBeNull();
       expect(isUsableToken(t)).toBe(false);
     }
@@ -43,7 +56,9 @@ describe('URL handling', () => {
   });
 
   it('stripTokenParam keeps other params and hash', () => {
-    expect(stripTokenParam('https://x.com/p?a=1&zoommentToken=t&b=2#h')).toBe('https://x.com/p?a=1&b=2#h');
+    expect(stripTokenParam('https://x.com/p?a=1&zoommentToken=t&b=2#h')).toBe(
+      'https://x.com/p?a=1&b=2#h'
+    );
     expect(stripTokenParam('https://x.com/p?a=1')).toBe('https://x.com/p?a=1');
   });
 
@@ -117,5 +132,23 @@ describe('domain-scoped tokens', () => {
     saveToken(scoped);
     document.cookie = `zoommentToken=${scoped}; path=/`;
     expect(mod.getToken()).toBe(scoped);
+  });
+});
+
+describe('code sign-in token on http pages', () => {
+  it('keeps working for the page view when the browser refuses the secure cookie', async () => {
+    const { saveToken } = await import('../src/utils/tokenManager');
+    const { clearToken, getToken } = await import('../src/utils/getToken');
+    const token = makeToken({ id: 'u1', exp: future, domain: window.location.hostname });
+    // What an http:// page sees: the secure cookie is never stored, so none can be read
+    const cookie = vi.spyOn(document, 'cookie', 'get').mockReturnValue('');
+    try {
+      saveToken(token);
+      expect(getToken()).toBe(token);
+      clearToken();
+      expect(getToken()).toBe('');
+    } finally {
+      cookie.mockRestore();
+    }
   });
 });

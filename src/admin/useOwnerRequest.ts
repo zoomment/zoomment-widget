@@ -27,7 +27,10 @@ export const useOwnerRequest = () => {
         if (isReauthError(error)) dispatch(requireReauth(message));
         const key = errorKey(message);
         const translate = tRef.current;
-        return { ok: false, error: key ? translate(key) : message || translate('ERR_GENERIC') };
+        return {
+          ok: false,
+          error: key ? translate(key) : message || translate('ERR_GENERIC')
+        };
       }
     },
     [dispatch]

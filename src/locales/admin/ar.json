@@ -42,5 +42,10 @@
   "PAGE_LOWER": "صفحة",
   "PAGES_LOWER": "صفحة",
   "COMMENT_LOWER": "تعليق",
-  "COMMENTS_LOWER": "تعليق"
+  "COMMENTS_LOWER": "تعليق",
+  "MATCH_LOWER": "نتيجة",
+  "MATCHES_LOWER": "نتائج",
+  "SEARCH_ALL_FOR": "ابحث عن «{{q}}» في كل التعليقات",
+  "SHOW_MORE": "عرض المزيد",
+  "SHOW_LESS": "عرض أقل"
 }

@@ -1,4 +1,6 @@
-import styled from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
+import { phone } from '../components/OwnerPanelHost/style';
+import { UNDO_MS } from './model';
 import { QuietButton, SecondaryButton, TextInput } from '../components/ui/style';
 
 export const VisuallyHidden = styled.span`
@@ -50,10 +52,10 @@ export const CommentItem = styled.li<{ $removed?: boolean }>`
   }
 `;
 
+/* Actions stay at the top end of every row; the details wrap beside them */
 export const Meta = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 2px 8px;
   font-size: 12px;
   color: ${props => props.theme.textMuted};
@@ -94,7 +96,8 @@ export const Tag = styled.span`
   border: 1px solid ${props => props.theme.dividerColor};
 `;
 
-export const CommentBody = styled.div`
+/** `$clamp`: long comments show their first lines until expanded */
+export const CommentBody = styled.div<{ $clamp?: number }>`
   /* Text keeps its own direction (dir=auto) but aligns with the dashboard's side */
   text-align: left;
   [dir='rtl'] & {
@@ -106,6 +109,14 @@ export const CommentBody = styled.div`
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   color: ${props => props.theme.textColor};
+  ${props =>
+    props.$clamp &&
+    css`
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: ${props.$clamp};
+      overflow: hidden;
+    `}
 `;
 
 export const CommentFoot = styled.div`
@@ -118,7 +129,15 @@ export const CommentFoot = styled.div`
 `;
 
 export const PageLink = styled.a`
-  min-width: 0;
+  display: inline-block;
+  min-width: 1.5em;
+  padding-block: 2px;
+  /* Phones: a 44px touch area (the link clips its text, so no overlay) */
+  ${phone(css`
+    min-width: 44px;
+    padding-block: 13px;
+    margin-block: -11px;
+  `)}
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
@@ -149,10 +168,37 @@ export const PageText = styled.span`
 `;
 
 export const FootActions = styled.span`
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 12px;
   margin-inline-start: auto;
+  white-space: nowrap;
+  ${phone(css`
+    gap: 16px;
+  `)}
+`;
+
+const drain = keyframes`
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+`;
+
+/** The undo window running out, under a deleted comment */
+export const UndoTimer = styled.span`
+  display: block;
+  height: 2px;
+  margin-top: 4px;
+  border-radius: 1px;
+  background: ${props => props.theme.fieldBorder};
+  transform-origin: left;
+  [dir='rtl'] & {
+    transform-origin: right;
+  }
+  animation: ${drain} ${UNDO_MS}ms linear forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 /* ---------- Loading / error ---------- */
@@ -281,4 +327,3 @@ export const BackButton = styled(QuietButton)`
     transform: scaleX(-1);
   }
 `;
-

@@ -4,7 +4,14 @@ import LeftOutlined from '@ant-design/icons/LeftOutlined';
 import { Muted, SurfaceHead, SurfaceTitle } from '../components/ui/style';
 import ConfirmWithCode from './ConfirmWithCode';
 import { deleteAccount, disconnectSite, rssUrl } from './api';
-import { BackButton, DomainText, PageLink, Section, SectionText, SectionTitle } from './style';
+import {
+  BackButton,
+  DomainText,
+  PageLink,
+  Section,
+  SectionText,
+  SectionTitle
+} from './style';
 
 export const BACK_BUTTON_ID = 'zoomment-owner-back';
 
@@ -52,7 +59,9 @@ export default function Settings({
 
       <Section aria-labelledby="zoomment-disconnect-title">
         <SectionText>
-          <SectionTitle id="zoomment-disconnect-title">{t('DISCONNECT_SITE')}</SectionTitle>
+          <SectionTitle id="zoomment-disconnect-title">
+            {t('DISCONNECT_SITE')}
+          </SectionTitle>
           <Muted>{t('DISCONNECT_HINT')}</Muted>
         </SectionText>
         <ConfirmWithCode
@@ -66,7 +75,9 @@ export default function Settings({
 
       <Section aria-labelledby="zoomment-delete-account-title">
         <SectionText>
-          <SectionTitle id="zoomment-delete-account-title">{t('DELETE_ACCOUNT')}</SectionTitle>
+          <SectionTitle id="zoomment-delete-account-title">
+            {t('DELETE_ACCOUNT')}
+          </SectionTitle>
           <Muted>{t('DELETE_ACCOUNT_HINT')}</Muted>
         </SectionText>
         <ConfirmWithCode

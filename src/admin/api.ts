@@ -77,7 +77,9 @@ export const listOwnerComments = async ({
     'GET',
     `/owner/comments?${query({ pageId: pageId || undefined, q: q?.trim(), skip: Math.max(0, skip | 0), limit })}`
   );
-  const comments = Array.isArray(data?.comments) ? data.comments.map(normalizeOwnerComment) : [];
+  const comments = Array.isArray(data?.comments)
+    ? data.comments.map(normalizeOwnerComment)
+    : [];
   return {
     comments,
     total: count(data?.total),
@@ -91,7 +93,11 @@ export const deleteOwnerComment = (id: string) =>
   apiSilent<{ _id: string }>('DELETE', `/owner/comments/${encodeURIComponent(id)}`);
 
 /** Pages of the site, most recently commented first; `q` searches the path. */
-export const listOwnerPages = async ({ q, skip = 0, limit = OWNER_PAGE_SIZE }: ListOptions = {}): Promise<OwnerPagesList> => {
+export const listOwnerPages = async ({
+  q,
+  skip = 0,
+  limit = OWNER_PAGE_SIZE
+}: ListOptions = {}): Promise<OwnerPagesList> => {
   const data = await apiSilent<Partial<OwnerPagesList>>(
     'GET',
     `/owner/pages?${query({ q: q?.trim(), skip: Math.max(0, skip | 0), limit })}`
@@ -108,7 +114,11 @@ export const listOwnerPages = async ({ q, skip = 0, limit = OWNER_PAGE_SIZE }: L
   return {
     domain: data?.domain || '',
     pages,
-    totals: { pages: count(totals?.pages), comments: count(totals?.comments), views: count(totals?.views) },
+    totals: {
+      pages: count(totals?.pages),
+      comments: count(totals?.comments),
+      views: count(totals?.views)
+    },
     total: count(data?.total),
     skip: count(data?.skip),
     hasMore: !!data?.hasMore
@@ -129,4 +139,3 @@ export const deleteAccount = (code: string) =>
 
 /** The site's comment feed, served by the API */
 export const rssUrl = (domain: string) => apiUrl(`/rss/${encodeURIComponent(domain)}`);
-

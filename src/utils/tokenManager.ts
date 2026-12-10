@@ -1,5 +1,5 @@
 import Cookies from 'js-cookie';
-import { forgetUrlToken, getToken } from './getToken';
+import { getToken, rememberToken } from './getToken';
 
 const COOKIE_NAME = 'zoommentToken';
 
@@ -26,6 +26,6 @@ export const syncTokenToCookie = (): string => {
 
 /** Stores a token received from code sign-in; it replaces any magic-link token. */
 export const saveToken = (token: string) => {
-  forgetUrlToken();
+  rememberToken(token);
   writeTokenCookie(token);
 };

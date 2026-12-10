@@ -49,7 +49,8 @@ export const removedSince = (
 ) =>
   Object.values(removals).reduce(
     (sum, r) =>
-      (pageId && r.pageId !== pageId) || (r.committedAt !== null && r.committedAt <= fetchedAt)
+      (pageId && r.pageId !== pageId) ||
+      (r.committedAt !== null && r.committedAt <= fetchedAt)
         ? sum
         : sum + r.count,
     0
@@ -76,7 +77,10 @@ export type DeleteQueue = {
   isPending: (id: string) => boolean;
 };
 
-export const createDeleteQueue = (commit: (id: string) => void, delay = UNDO_MS): DeleteQueue => {
+export const createDeleteQueue = (
+  commit: (id: string) => void,
+  delay = UNDO_MS
+): DeleteQueue => {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   return {
     schedule(id) {
